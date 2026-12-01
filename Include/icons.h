@@ -231,4 +231,23 @@ extern FXIcon* dockrighticon;
 extern FXIcon* dockflipicon;
 extern FXIcon* dockfreeicon;
 
+extern FXIcon* shutterbug;
+extern FXIcon* tinyshutterbug;
+extern FXIcon* line_0;
+extern FXIcon* line_1;
+extern FXIcon* line_2;
+extern FXIcon* line_3;
+extern FXIcon* line_4;
+extern FXIcon* line_5;
+extern FXIcon* line_6;
+extern FXIcon* line_7;
+extern FXIcon* line_8;
+
+extern FXIcon* bigcalc;
+extern FXIcon* tinycalc;
+extern FXIcon* constmem;
+extern FXIcon* colors;
+extern FXIcon* information;
+extern FXIcon* question;
+
 #endif

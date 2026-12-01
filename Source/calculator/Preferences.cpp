@@ -40,9 +40,9 @@ Preferences::Preferences(Calculator *owner):
   setTitle(tr("Calculator Preferences"));
 
   // Icons
-  palette=new FXGIFIcon(getApp(),colors);
-  calculator=new FXGIFIcon(getApp(),bigcalc);
-  info=new FXGIFIcon(getApp(),information,0,IMAGE_ALPHAGUESS);
+  palette=colors;
+  calculator=bigcalc;
+  info=information;
 
   // Bottom part
   FXHorizontalFrame *closebox=new FXHorizontalFrame(this,LAYOUT_SIDE_BOTTOM|LAYOUT_FILL_X|PACK_UNIFORM_WIDTH);

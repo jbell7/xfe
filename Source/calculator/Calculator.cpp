@@ -195,10 +195,10 @@ Calculator::Calculator(FXApp* a):FXMainWindow(a,"FOX Calculator",NULL,NULL,DECOR
   font=NULL;
 
   // Make some icons
-  bigicon=new FXGIFIcon(getApp(),bigcalc);
-  smallicon=new FXGIFIcon(getApp(),tinycalc);
-  cmem=new FXBMPIcon(getApp(),constmem);
-  quest=new FXGIFIcon(getApp(),question);
+  bigicon=bigcalc;
+  smallicon=tinycalc;
+  cmem=constmem;
+  quest=question;
 
   // Application icons
   setIcon(bigicon);

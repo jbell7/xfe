@@ -228,6 +228,25 @@ FXIcon* dockbottomicon;
 FXIcon* dockflipicon;
 FXIcon* dockfreeicon;
 
+FXIcon* shutterbug;
+FXIcon* tinyshutterbug;
+FXIcon* line_0;
+FXIcon* line_1;
+FXIcon* line_2;
+FXIcon* line_3;
+FXIcon* line_4;
+FXIcon* line_5;
+FXIcon* line_6;
+FXIcon* line_7;
+FXIcon* line_8;
+
+FXIcon* bigcalc;
+FXIcon* tinycalc;
+FXIcon* constmem;
+FXIcon* colors;
+FXIcon* information;
+FXIcon* question;
+
 
 // Load all application icons as global variables
 FXbool loadAppIcons(FXApp* app, FXuint* iconpathstatus)
@@ -498,6 +517,27 @@ load:
     success = ((dockrighticon = xf_loadiconfile(app, iconpath, "dockright.png", scalefrac, baseColor)) != NULL) & success;
     success = ((dockflipicon = xf_loadiconfile(app, iconpath, "dockflip.png", scalefrac, baseColor)) != NULL) & success;
     success = ((dockfreeicon = xf_loadiconfile(app, iconpath, "dockfree.png", scalefrac, baseColor)) != NULL) & success;
+    
+    // ShutterBug icons
+    success = ((shutterbug = xf_loadiconfile(app, iconpath, "shutterbug.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((tinyshutterbug = xf_loadiconfile(app, iconpath, "tinyshutterbug.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_0 = xf_loadiconfile(app, iconpath, "line_0.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_1 = xf_loadiconfile(app, iconpath, "line_1.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_2 = xf_loadiconfile(app, iconpath, "line_2.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_3 = xf_loadiconfile(app, iconpath, "line_3.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_4 = xf_loadiconfile(app, iconpath, "line_4.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_5 = xf_loadiconfile(app, iconpath, "line_5.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_6 = xf_loadiconfile(app, iconpath, "line_6.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_7 = xf_loadiconfile(app, iconpath, "line_7.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((line_8 = xf_loadiconfile(app, iconpath, "line_8.png", scalefrac, baseColor)) != NULL) & success;
+    
+    // Calculator icons
+    success = ((bigcalc = xf_loadiconfile(app, iconpath, "bigcalc.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((tinycalc = xf_loadiconfile(app, iconpath, "tinycalc.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((constmem = xf_loadiconfile(app, iconpath, "constmem.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((colors = xf_loadiconfile(app, iconpath, "colors.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((information = xf_loadiconfile(app, iconpath, "information.png", scalefrac, baseColor)) != NULL) & success;
+    success = ((question = xf_loadiconfile(app, iconpath, "question.png", scalefrac, baseColor)) != NULL) & success;
 
 
     // If some icons from icon path were missing, reload using default icon path 

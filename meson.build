@@ -245,7 +245,7 @@ executable('xfa', [
 executable('calculator', [
 	'Source/calculator/main.cpp', 'Source/calculator/Calculator.cpp',
 	'Source/calculator/help.cpp', 'Source/calculator/HelpWindow.cpp', 'Source/calculator/Preferences.cpp',
-	'Source/calculator/icons.cpp', 'Source/common/icons.cpp',
+	'Source/common/icons.cpp',
 	'Source/common/xfeutils.cpp',
 	'Source/st/x.c', 'Source/st/st.c'
 	],
@@ -258,7 +258,7 @@ executable('calculator', [
 
 executable('shutterbug', [
 	'Source/shutterbug/ShutterBug.cpp', 'Source/shutterbug/Snapper.cpp',
-	'Source/shutterbug/icons.cpp', 'Source/common/icons.cpp',
+	'Source/common/icons.cpp',
 	'Source/common/xfeutils.cpp',
 	'Source/common/FileDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DialogBox.cpp', 'Source/common/FileDict.cpp',
 	'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DirList.cpp',

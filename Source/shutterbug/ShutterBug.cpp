@@ -200,14 +200,14 @@ ShutterBug::ShutterBug(FXApp* a):FXShell(a,0,0,0,0,0){
   snapper[1]=new Snapper(getApp(),this,ID_SNAPPER_1);
   snapper[2]=new Snapper(getApp(),this,ID_SNAPPER_2);
   snapper[3]=new Snapper(getApp(),this,ID_SNAPPER_3);
-  bigicon=new FXGIFIcon(getApp(),shutterbug);
-  smallicon=new FXGIFIcon(getApp(),tinyshutterbug);
-  weighticons[0]=new FXGIFIcon(getApp(),line_1);
-  weighticons[1]=new FXGIFIcon(getApp(),line_2);
-  weighticons[2]=new FXGIFIcon(getApp(),line_3);
-  weighticons[3]=new FXGIFIcon(getApp(),line_4);
-  weighticons[4]=new FXGIFIcon(getApp(),line_5);
-  weighticons[5]=new FXGIFIcon(getApp(),line_6);
+  bigicon=shutterbug;
+  smallicon=tinyshutterbug;
+  weighticons[0]=line_1;
+  weighticons[1]=line_2;
+  weighticons[2]=line_3;
+  weighticons[3]=line_4;
+  weighticons[4]=line_5;
+  weighticons[5]=line_6;
   weight=3;
   size=0;
   delay=3000;
@@ -234,18 +234,6 @@ void ShutterBug::create(){
   dndTypes[4]=getApp()->registerDragType(FXJPGImage::mimeType);
   dndTypes[5]=getApp()->registerDragType(FXPNGImage::mimeType);
   dndTypes[6]=getApp()->registerDragType(FXTIFImage::mimeType);
-  snapper[0]->create();
-  snapper[1]->create();
-  snapper[2]->create();
-  snapper[3]->create();
-  bigicon->create();
-  smallicon->create();
-  weighticons[0]->create();
-  weighticons[1]->create();
-  weighticons[2]->create();
-  weighticons[3]->create();
-  weighticons[4]->create();
-  weighticons[5]->create();
   snapper[0]->setBackColor(color);
   snapper[1]->setBackColor(color);
   snapper[2]->setBackColor(color);
@@ -1135,7 +1123,6 @@ int main(int argc,char *argv[]) {
     }
     
 	// Make application
-	FXuint iconpathstatus;
 	FXApp application("ShutterBug", FXString::null);
 	
 	// Open display
@@ -1147,6 +1134,7 @@ int main(int argc,char *argv[]) {
 	delete reg_xfe;
 
 	// Load icons
+	FXuint iconpathstatus;
 	execpath = xf_execpath(argv[0]);
 	FXbool loadicons = loadAppIcons(&application, &iconpathstatus);
 

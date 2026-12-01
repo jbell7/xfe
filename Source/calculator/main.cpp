@@ -78,6 +78,16 @@ int main(int argc,char *argv[]){
 	// Open display
  	application.init(argc,argv);
 
+	// Read Xfe settings
+	FXRegistry* reg_xfe = new FXRegistry(XFEAPPNAME, XFEVDRNAME);
+	reg_xfe->read();
+	delete reg_xfe;
+
+	// Load icons
+	FXuint iconpathstatus;
+	execpath = xf_execpath(argv[0]);
+	FXbool loadicons = loadAppIcons(&application, &iconpathstatus);
+
 	// Main window
  	Calculator* calculator=new Calculator(&application);
 
