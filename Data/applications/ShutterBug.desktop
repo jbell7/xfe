@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=3.0.0
+Type=Application
+Name=ShutterBug
+GenericName=Take a screenshot
+Comment=A screenshot utility
+Exec=shutterbug
+Icon=shutterbug
+Terminal=false
+StartupNotify=false
+Categories=Utility;

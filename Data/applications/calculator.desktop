@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=2.1.0
+Type=Application
+Name=Calculator
+GenericName=FOX Calculator
+Comment=A programmer's Desktop Calculator
+Exec=calculator
+Icon=fox-calculator
+Terminal=false
+StartupNotify=false
+Categories=Utility;
