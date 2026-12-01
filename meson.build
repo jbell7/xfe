@@ -1,5 +1,5 @@
 
-project('Xfe', ['c', 'cpp'], version: '2.1.13')
+project('Xfe', ['c', 'cpp'], version: '2.2.0')
 
 cc = meson.get_compiler('cpp')
 deps = [

@@ -1,5 +1,6 @@
 
 #include "i18n.h"
+
 #include "TabButtons.h"
 #include "MessageBox.h"
 
@@ -104,7 +105,7 @@ void TabButtons::create()
 TabButtons::~TabButtons()
 {
     delete highlightFont;
-    delete tabPaths;    
+    delete[] tabPaths;    
 }
 
 
