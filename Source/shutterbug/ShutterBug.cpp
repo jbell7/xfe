@@ -31,6 +31,8 @@
 #include "FXICOImage.h"
 #include "FXTGAImage.h"
 #include "FXRGBImage.h"
+#include "MessageBox.h"
+#include "FileDialog.h"
 #include "icons.h"
 #include "ShutterBug.h"
 #include "Snapper.h"
@@ -42,15 +44,19 @@
 #include "foxhacks.cpp"
 #include "moderncontrols.cpp"
 
-FXStringDict* mtdevices = NULL;
-FXStringDict* updevices = NULL;
-
 FXString homedir;
 FXString xdgdatahome;
 FXString xdgconfighome;
 
 FXint scaleint = 1;
 FXString execpath;
+
+// Main window (not used but necessary for compilation)
+FXMainWindow* mainWindow = NULL;
+
+// Filter history
+char FilterHistory[FILTER_HIST_SIZE][MAX_PATTERN_SIZE];
+int FilterNum = 0;
 
 /*
   Notes:
@@ -593,7 +599,8 @@ long ShutterBug::onCmdSnap(FXObject*,FXSelector,void*){
   if(snapRectangle(data,rectangle)){
 
     // Construct file dialog
-    FXFileDialog savedialog(this,tr("Save Image"));
+    FileDialog savedialog(this, _("Save Image"));
+    savedialog.setSelectMode(SELECTFILE_ANY);
     savedialog.setPatternList(patterns);
     savedialog.setCurrentPattern(fileformat);
     savedialog.setFilename(FXPath::absolute(filename));
@@ -1108,7 +1115,7 @@ ShutterBug::~ShutterBug(){
 /*******************************************************************************/
 
 // Start the whole thing
-int main(int argc,char *argv[]){
+int main(int argc,char *argv[]) {
 
     // Get environment variables $HOME, $XDG_DATA_HOME and $XDG_CONFIG_HOME
     homedir = FXSystem::getHomeDirectory();
@@ -1126,19 +1133,29 @@ int main(int argc,char *argv[]){
     {
         xdgconfighome = homedir + PATHSEPSTRING CONFIGPATH;
     }
+    
+	// Make application
+	FXuint iconpathstatus;
+	FXApp application("ShutterBug", FXString::null);
+	
+	// Open display
+	application.init(argc, argv);
 
-  // Make application
-  FXApp application("ShutterBug",FXString::null);
+	// Read Xfe settings
+	FXRegistry* reg_xfe = new FXRegistry(XFEAPPNAME, XFEVDRNAME);
+	reg_xfe->read();
+	delete reg_xfe;
 
-  // Open display
-  application.init(argc,argv);
+	// Load icons
+	execpath = xf_execpath(argv[0]);
+	FXbool loadicons = loadAppIcons(&application, &iconpathstatus);
 
-  // Main window
-  new ShutterBug(&application);
+	// Main window
+	new ShutterBug(&application);
 
-  // Create app
-  application.create();
+	// Create app
+	application.create();
 
-  // Run
-  return application.run();
-  }
+	// Run
+	return application.run();
+}

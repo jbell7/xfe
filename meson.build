@@ -260,6 +260,11 @@ executable('shutterbug', [
 	'Source/shutterbug/ShutterBug.cpp', 'Source/shutterbug/Snapper.cpp',
 	'Source/shutterbug/icons.cpp', 'Source/common/icons.cpp',
 	'Source/common/xfeutils.cpp',
+	'Source/common/FileDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DialogBox.cpp', 'Source/common/FileDict.cpp',
+	'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DirList.cpp',
+	'Source/xfe/MessageBox.cpp', 'Source/common/TextLabel.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/OverwriteBox.cpp',
+	'Source/common/InputDialog.cpp', 'Source/common/DirHistBox.cpp', 'Source/common/ComboBox.cpp', 'Source/xfe/File.cpp',
+	'Source/common/PathLinker.cpp', 'Source/common/StringList.cpp', 'Source/common/startupnotification.cpp',
 	'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
