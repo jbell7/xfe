@@ -159,11 +159,12 @@ fox = library('FOX-1.6', [
 	],
 	include_directories: inc,
 	dependencies: deps,
-	cpp_args: def
+	cpp_args: def,
+	install: true
 )
 
 executable('xfe-automount', 'Source/automount/xfe-automount.cpp',
-	dependencies: dependency('udisks2'), include_directories: inc)
+	dependencies: dependency('udisks2'), include_directories: inc, install: true)
 
 executable('xfe', [
 	'Source/xfe/main.cpp', 'Source/xfe/XFileExplorer.cpp', 'Source/xfe/File.cpp', 'Source/xfe/FilePanel.cpp',
@@ -185,7 +186,8 @@ executable('xfe', [
 	include_directories: inc,
 	dependencies: deps,
 	link_with: fox,
-	cpp_args: def
+	cpp_args: def,
+	install: true
 )
 
 executable('xfw', [
@@ -202,7 +204,8 @@ executable('xfw', [
 	include_directories: inc,
 	dependencies: deps,
 	link_with: fox,
-	cpp_args: def
+	cpp_args: def,
+	install: true
 )
 
 executable('xfi', [
@@ -218,7 +221,8 @@ executable('xfi', [
 	include_directories: inc,
 	dependencies: deps,
 	link_with: fox,
-	cpp_args: def
+	cpp_args: def,
+	install: true
 )
 
 executable('xfa', [
@@ -234,7 +238,8 @@ executable('xfa', [
 	include_directories: inc,
 	dependencies: deps,
 	link_with: fox,
-	cpp_args: def
+	cpp_args: def,
+	install: true
 )
 
 executable('calculator', [
@@ -247,7 +252,8 @@ executable('calculator', [
 	include_directories: inc,
 	dependencies: deps,
 	link_with: fox,
-	cpp_args: def
+	cpp_args: def,
+	install: true
 )
 
 executable('shutterbug', [
@@ -259,5 +265,8 @@ executable('shutterbug', [
 	include_directories: inc,
 	dependencies: deps,
 	link_with: fox,
-	cpp_args: def
+	cpp_args: def,
+	install: true
 )
+
+install_subdir('Data/', strip_directory: true, install_dir: get_option('datadir'))

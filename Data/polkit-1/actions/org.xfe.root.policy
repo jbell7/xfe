@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Xfe</vendor>
+  <vendor_url>http://roland65.free.fr/xfe</vendor_url>
+  <icon_name>xfe</icon_name>
+  <action id="org.xfe.root">
+    <description>Run Xfe as root</description>
+    <description xml:lang="ka">Xfe-ის გაშვება root-ით</description>
+    <description xml:lang="fi">Suorita Xfe root-käyttäjänä</description>
+    <description xml:lang="nl">Xfe uitvoeren als systeembeheerder (root)</description>
+    <description xml:lang="bs">Pokreni Xfe kao root</description>
+    <description xml:lang="el">Εκτέλεση Xfe ως root</description>
+    <description xml:lang="ja">root として Xfe を実行</description>
+    <description xml:lang="zh_TW">以 root 執行 Xfe</description>
+    <description xml:lang="zh_CN">以 root 运行 Xfe</description>
+    <description xml:lang="sv">Kör Xfe som root</description>
+    <description xml:lang="cs">Spustit Xfe jako root</description>
+    <description xml:lang="ru">Запустить Xfe с правами root</description>
+    <description xml:lang="da">Kør Xfe som root</description>
+    <description xml:lang="no">Kjør Xfe som root</description>
+    <description xml:lang="hu">Xfe futtatása rendszergazdaként</description>
+    <description xml:lang="it">Esegui Xfe come root</description>
+    <description xml:lang="es_CO">Ejecutar Xfe como root</description>
+    <description xml:lang="es_AR">Ejecutar Xfe como root</description>
+    <description xml:lang="es">Ejecutar Xfe como root</description>
+    <description xml:lang="ca">Executa Xfe com a root</description>
+    <description xml:lang="tr">Xfeʼi kök olarak çalıştır</description>
+    <description xml:lang="pl">Uruchomienie programu Xfe jako administrator</description>
+    <description xml:lang="pt_BR">Execute Xfe como root</description>
+    <description xml:lang="pt_PT">Executar o Xfe como root</description>
+    <description xml:lang="de">Xfe als "root" ausführen</description>
+    <description xml:lang="fr">Lancer Xfe en tant que root</description>
+    <message>Authentication is required to run Xfe as root</message>
+    <message xml:lang="ka">Xfe-ის root მომხმარებლით გასაშვებად ავთენტიკაცია გჭირდებათ</message>
+    <message xml:lang="fi">Tunnistautuminen vaaditaa Xfe root-käyttäjänä</message>
+    <message xml:lang="nl">Authenticatie is vereist om Xfe uit te voeren als systeembeheerder (root)</message>
+    <message xml:lang="bs">Za pokretanje Xfe-a kao root potrebna je autentifikacija</message>
+    <message xml:lang="el">Απαιτείται αυθεντικοποίηση για την εκτέλεση του Xfe ως root</message>
+    <message xml:lang="ja">root として Xfe を実行するには認証が必要です</message>
+    <message xml:lang="zh_TW">以 root 身分執行 Xfe 需要身分驗證</message>
+    <message xml:lang="zh_CN">以 root 身份运行 Xfe 需要身份验证</message>
+    <message xml:lang="sv">Autentisering krävs för att köra Xfe som root</message>
+    <message xml:lang="cs">Ke spuštění Xfe pod uživatelem root je vyžadováno ověření</message>
+    <message xml:lang="ru">Требуется авторизация для запуска Xfe с правами root</message>
+    <message xml:lang="da">Godkendelse er krævet for at køre Xfe som root</message>
+    <message xml:lang="no">Autentisering kreves for å kjøre Xfe som root</message>
+    <message xml:lang="hu">Hitelesítés szükséges a Xfe való futtatásához</message>
+    <message xml:lang="it">È richiesto autenticarsi per eseguire Xfe come root</message>
+    <message xml:lang="es_CO">Se requiere autenticación para ejecutar Xfe como root</message>
+    <message xml:lang="es_AR">Se requiere autenticación para ejecutar Xfe como root</message>
+    <message xml:lang="es">Se necesita autenticación para ejecutar Xfe como root</message>
+    <message xml:lang="ca">Es requereix autenticació per a executar Xfe com a root</message>
+    <message xml:lang="tr">Xfe Düzenleyicisiʼni kök olarak çalıştırmak içinyetkilendirme gereklidir</message>
+    <message xml:lang="pl">Wymagane jest uwierzytelnienie, aby uruchomić Xfe jako administrator</message>
+    <message xml:lang="pt_BR">Autenticação é necessária para executar Xfe como root</message>
+    <message xml:lang="pt_PT">É necessária autenticação para executar Xfe como root</message>
+    <message xml:lang="de">Legitimierung ist erforderlich, um Xfe als Root-Benutzer auszuführen</message>
+    <message xml:lang="fr">Il est nécessaire de s’authentifier pour lancer Xfe en tant que root</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/xfe</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
+  </action>
+</policyconfig>
