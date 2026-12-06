@@ -170,7 +170,7 @@ executable('xfe', [
 	'Source/xfe/main.cpp', 'Source/xfe/XFileExplorer.cpp', 'Source/xfe/File.cpp', 'Source/xfe/FilePanel.cpp',
 	'Source/xfe/DirPanel.cpp', 'Source/xfe/KeyBindings.cpp', 'Source/xfe/Properties.cpp', 'Source/xfe/RenameDialog.cpp',
 	'Source/xfe/MessageBox.cpp', 'Source/xfe/SearchPanel.cpp', 'Source/xfe/SearchWindow.cpp',
-	'Source/xfe/Preferences.cpp', 
+	'Source/xfe/Preferences.cpp', 'Source/common/ThemeEngine.cpp',
 	'Source/common/icons.cpp', 'Source/common/ArchInputDialog.cpp', 'Source/common/BookmarkDialog.cpp',
 	'Source/common/BrowseInputDialog.cpp', 'Source/common/ColorSelector.cpp', 'Source/common/ComboBox.cpp',
 	'Source/common/CommandWindow.cpp', 'Source/common/ConnectDialog.cpp', 'Source/common/DialogBox.cpp',
@@ -192,7 +192,7 @@ executable('xfe', [
 
 executable('xfw', [
 	'Source/xfw/XFileWrite.cpp', 'Source/xfw/WriteWindow.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
-	'Source/common/icons.cpp',
+	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp',
 	'Source/common/startupnotification.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp',
 	'Source/common/ColorSelector.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp',
 	'Source/common/DirHistBox.cpp', 'Source/common/DirList.cpp', 'Source/common/FileDialog.cpp',
@@ -215,7 +215,7 @@ executable('xfi', [
 	'Source/common/FileDialog.cpp', 'Source/common/FileDict.cpp', 'Source/common/FileList.cpp',
 	'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/InputDialog.cpp',
 	'Source/common/OverwriteBox.cpp', 'Source/common/PathLinker.cpp', 'Source/common/StringList.cpp',
-	'Source/common/icons.cpp', 'Source/common/TextLabel.cpp',
+	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/TextLabel.cpp',
 	'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
@@ -227,7 +227,7 @@ executable('xfi', [
 
 executable('xfa', [
 	'Source/xfa/XFileArchive.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
-	'Source/common/icons.cpp', 'Source/common/startupnotification.cpp',
+	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/startupnotification.cpp',
 	'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp',
 	'Source/common/DirHistBox.cpp', 'Source/common/DirList.cpp', 'Source/common/FileDialog.cpp',
 	'Source/common/FileDict.cpp', 'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp',
@@ -245,7 +245,7 @@ executable('xfa', [
 executable('calculator', [
 	'Source/calculator/main.cpp', 'Source/calculator/Calculator.cpp',
 	'Source/calculator/help.cpp', 'Source/calculator/HelpWindow.cpp', 'Source/calculator/Preferences.cpp',
-	'Source/common/icons.cpp',
+	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp',
 	'Source/common/xfeutils.cpp',
 	'Source/st/x.c', 'Source/st/st.c'
 	],
@@ -258,7 +258,7 @@ executable('calculator', [
 
 executable('shutterbug', [
 	'Source/shutterbug/ShutterBug.cpp', 'Source/shutterbug/Snapper.cpp',
-	'Source/common/icons.cpp',
+	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp',
 	'Source/common/xfeutils.cpp',
 	'Source/common/FileDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DialogBox.cpp', 'Source/common/FileDict.cpp',
 	'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DirList.cpp',
