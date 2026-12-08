@@ -163,6 +163,17 @@ fox = library('FOX-1.6', [
 	install: true
 )
 
+executable('zoo', [
+		'Source/zoo/Zoo.cpp',
+		'Source/common/icons.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/startupnotification.cpp',
+		'Source/st/x.c', 'Source/st/st.c'
+	],
+	include_directories: inc,
+	dependencies: deps,
+	link_with: fox,
+	cpp_args: def
+)
+
 executable('xfe-automount', 'Source/automount/xfe-automount.cpp',
 	dependencies: dependency('udisks2'), include_directories: inc, install: true)
 
