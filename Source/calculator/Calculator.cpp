@@ -1148,7 +1148,7 @@ void Calculator::dyadic(FXuchar op){
 
 // Enter evaluate
 void Calculator::evaluate(){
-  register FXuchar op;
+  FXuchar op;
   while(0<=opsp){
     op=opstack[opsp--];
     if(op!=DY_LPAR)
@@ -1173,7 +1173,7 @@ void Calculator::lparen(){
 
 // Right parentheses
 void Calculator::rparen(){
-  register FXuchar op;
+  FXuchar op;
   while(0<=opsp){
     op=opstack[opsp--];
     if(op==DY_LPAR){ parens--; break; }
