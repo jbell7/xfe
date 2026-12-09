@@ -1,128 +1,281 @@
 #pragma once
 
+#include "fxdefs.h"
+#include <fx.h>
+
+#define SIDE_SPACING        4
+#define HALFBOX_SIZE        4
+#define ICON_SPACING        4
+
+#define _TE_REDEF_PAINT(control) long \
+    FX##control::onPaint(FXObject*, FXSelector, void* ptr) \
+    { \
+        FXEvent* ev = (FXEvent*)ptr; \
+        FXDCWindow dc(this, ev); \
+        te.paint##control( { _TE_##control##_VARS } ); \
+        return 1; \
+    }
+
 class ThemeEngine {
 public:
     // structs for passing relevant data to drawing functions
-#define _TE_WINDOW_VARS dc, ev, isEnabled(), isActive(), hasFocus(), underCursor(), options, width, height, scaleint, backColor
+    #define _TE_Window_VARS dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
     struct CW_s { // window
-        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool focused; FXbool underCursor; FXuint &options; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
+        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
     };
-#define _TE_FRAME_VARS _TE_WINDOW_VARS, border, padtop, padbottom, padleft, padright, baseColor, hiliteColor, shadowColor, borderColor
-    struct CF_s : CW_s { // frame
-        FXint &border;
-        FXint &padtop; FXint &padbottom; FXint &padleft; FXint &padright;
-        FXColor &baseColor; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor;
+        virtual void paintWindow(CW_s);
+    
+        #define _TE_Frame_VARS { _TE_Window_VARS }, border, padtop, padbottom, padleft, padright, baseColor, hiliteColor, shadowColor, borderColor
+        struct CF_s : CW_s { // frame
+            FXint &border;
+            FXint &padtop; FXint &padbottom; FXint &padleft; FXint &padright;
+            FXColor &baseColor; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor;
+        };
+        virtual void paintFrame(CF_s c);
+        virtual void drawBorderRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        virtual void drawRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        virtual void drawSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        virtual void drawRidgeRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        virtual void drawGrooveRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        virtual void drawDoubleRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        virtual void drawDoubleSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        virtual void drawFrame(CF_s c, FXint x, FXint y, FXint w, FXint h);
+        
+            #define _TE_Label_VARS { _TE_Frame_VARS }, labelWidth(label), labelHeight(label), label, icon, font, hotoff, textColor
+            struct CL_s : CF_s { // label
+                FXint lw; FXint lh; FXString &label; FXIcon* &icon; FXFont* &font; FXint &hotoff; FXColor &textColor;
+            };
+            virtual void paintLabel(CL_s c);
+            virtual void drawLabel(CL_s c, FXint tx, FXint ty, FXint tw, FXint th);
+            virtual void just_x(CL_s &c, FXint& tx,FXint& ix,FXint tw,FXint iw);
+            virtual void just_y(CL_s &c, FXint& tx,FXint& ix,FXint tw,FXint iw);
+            
+                #define _TE_Button_VARS { _TE_Label_VARS }, state
+                struct CB_s : CL_s { // button
+                    FXuchar &state;
+                };
+                virtual void paintButton(CB_s c);
+
+                #define _TE_ToggleButton_VARS { _TE_Label_VARS }, altlabel, alticon, althotoff, alttip, state, down
+                struct CTB_s : CL_s { // toggle button
+                    FXString &altlabel; FXIcon* &alticon; FXint &althotoff; FXString &alttip; FXbool &state; FXbool &down;
+                };
+                virtual void paintToggleButton(CTB_s c);
+                virtual void drawLabelAlt(CTB_s c, FXint tx, FXint ty, FXint tw, FXint th);
+                
+                #define _TE_CheckButton_VARS { _TE_Label_VARS }, checkColor, boxColor, check, oldcheck
+                struct CCB_s : CL_s { // check button
+                    FXColor &checkColor; FXColor &boxColor; FXbool &check; FXbool &oldcheck;
+                };
+                virtual void paintCheckButton(CCB_s c);
+                
+                #define _TE_RadioButton_VARS { _TE_Label_VARS }, radioColor, diskColor, check, oldcheck
+                struct CRB_s : CL_s { // radio button
+                    FXColor &radioColor; FXColor &diskColor; FXbool &check; FXbool &oldcheck;
+                };
+                virtual void paintRadioButton(CRB_s c);
+                
+                #define _TE_MenuButton_VARS { _TE_Label_VARS }, state
+                struct CMB_s : CL_s { // menu button
+                    FXbool &state;
+                };
+                virtual void paintMenuButton(CMB_s c);
+                
+                #define _TE_TabItem_VARS { _TE_Label_VARS }
+                struct CTI_s : CL_s { // tab item
+                };
+                virtual void paintTabItem(CTI_s);
+                
+            #define _TE_TextField_VARS { _TE_Frame_VARS }, contents, delimiters, font, textColor, selbackColor, seltextColor, cursorColor, cursor, anchor, columns, shift, clipped
+            struct CTF_s : CF_s {
+                FXString &contents; const FXchar* &delimiters; FXFont* &font; FXColor &textColor; FXColor &selbackColor; FXColor &seltextColor; FXColor &cursorColor; FXint &cursor; FXint &anchor; FXint &columns; FXint &shift; FXString &clipped;
+            };
+            virtual void paintTextField(CTF_s c);
+            virtual void drawTextRange(CTF_s c,FXint fm,FXint to);
+            virtual void drawTextFragment(CTF_s c,FXint x,FXint y,FXint fm,FXint to);
+            virtual void drawPWDTextFragment(CTF_s c,FXint x,FXint y,FXint fm,FXint to);
+            virtual FXint coord(CTF_s &c, FXint i);
+
+            #define _TE_DockHandler_VARS { _TE_Frame_VARS }
+            struct CDH_s : CF_s { // dock handler
+            };
+            
+                #define _TE_ToolBarGrip_VARS { _TE_DockHandler_VARS }, activeColor
+                struct CTBG_s : CDH_s { // tool bar grip
+                    FXColor &activeColor;
+                };
+                virtual void paintToolBarGrip(CTBG_s c);
+                    
+            #define _TE_Header_VARS { _TE_Frame_VARS }, textColor, font, pos, active, activepos, activesize, offset
+            struct CH_s : CF_s {
+                FXColor &textColor; FXFont* &font; FXint &pos; FXint &active; FXint &activepos; FXint &activesize; FXint &offset;
+            };
+
+            #define _TE_ArrowButton_VARS { _TE_Frame_VARS }, arrowColor, arrowSize, state
+            struct CAB_s : CF_s { // arrow button
+                FXColor &arrowColor; FXint &arrowSize; FXbool &state;
+            };
+            virtual void paintArrowButton(CAB_s c);
+
+            #define _TE_ProgressBar_VARS { _TE_Frame_VARS }, progress, total, barsize, font, barBGColor, barColor, textNumColor, textAltColor
+            struct CPB_s : CF_s { // progress bar
+                FXuint &progress; FXuint &total; FXint &barsize; FXFont* &font; FXColor &barBGColor; FXColor &barColor; FXColor &textNumColor; FXColor &textAltColor;
+            };
+            virtual void paintProgressBar(CPB_s c);
+            virtual void drawProgressBarInterior(CPB_s c);
+            
+            #define _TE_Separator_VARS { _TE_Frame_VARS }
+            struct CS_s : CF_s { // separator
+            };
+            virtual void paintSeparator(CS_s c);
+            
+        #define _TE_MenuCaption_VARS { _TE_Window_VARS }, label, icon, font, hotoff, textColor, selbackColor, seltextColor, hiliteColor, shadowColor
+        struct CMC_s : CW_s { // menu caption
+            FXString &label; FXIcon* &icon; FXFont* &font; FXint &hotoff; FXColor &textColor; FXColor &selbackColor; FXColor &seltextColor; FXColor &hiliteColor; FXColor &shadowColor;
+        };
+        virtual void paintMenuCaption(CMC_s c);
+        
+            #define _TE_MenuTitle_VARS { _TE_MenuCaption_VARS }, backColor
+            struct CMT_s : CMC_s { // menu title
+                FXColor &baseColor;
+            };
+            virtual void paintMenuTitle(CMT_s c);
+            
+            #define _TE_MenuCascade_VARS { _TE_MenuCaption_VARS }
+            struct CMCa_s : CMC_s { // menu caption
+            };
+            virtual void paintMenuCascade(CMCa_s c);
+            virtual void drawMenuCascadeTriangle(CMCa_s c,FXint l,FXint t,FXint,FXint b);
+
+            #define _TE_MenuCommand_VARS { _TE_MenuCaption_VARS }, accel
+            struct CMCo_s : CMC_s { // menu command
+                FXString &accel;
+            };
+            virtual void paintMenuCommand(CMCo_s c);
+            
+                #define _TE_MenuRadio_VARS { _TE_MenuCommand_VARS }, check, radioColor
+                struct CMR_s : CMCo_s { // menu radio
+                    FXuchar &check; FXColor &radioColor;
+                };
+                virtual void paintMenuRadio(CMR_s c);
+                
+                #define _TE_MenuCheck_VARS { _TE_MenuCommand_VARS }, check, boxColor
+                struct CMCh_s : CMCo_s { // menu check
+                    FXuchar &check; FXColor &boxColor;
+                };
+                virtual void paintMenuCheck(CMCh_s c);
+                
+        #define _TE_MenuSeparator_VARS { _TE_Window_VARS }, hiliteColor, shadowColor, getApp()->getBorderColor()
+        struct CMS_s : CW_s { // menu separator
+            FXColor &hiliteColor; FXColor &shadowColor; FXColor borderColor;
+        };
+        virtual void paintMenuSeparator(CMS_s c);
+        
+        #define _TE_Composite_VARS { _TE_Window_VARS }
+        struct CC_s : CW_s { // composite
+        };
+        
+            #define _TE_Packer_VARS { _TE_Composite_VARS }, baseColor, hiliteColor, shadowColor, borderColor, padtop, padbottom, padleft, padright, hspacing, vspacing, border
+            struct CP_s : CC_s { // packer
+                FXColor &baseColor; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor; FXint &padtop; FXint &padbottom; FXint &padleft; FXint &padright; FXint &hspacing; FXint &vspacing; FXint &border;
+            };
+            virtual void paintPacker(CP_s c);
+            virtual void drawBorderRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawRaisedRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawSunkenRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawRidgeRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawGrooveRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawDoubleRaisedRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawDoubleSunkenRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawFrame(CP_s c, FXint x, FXint y, FXint w, FXint h);
+            
+                #define _TE_GroupBox_VARS { _TE_Packer_VARS }, label, font, textColor
+                struct CGB_s : CP_s { // group box
+                    FXString &label; FXFont* &font; FXColor &textColor;
+                };
+                virtual void paintGroupBox(CGB_s c);
+        
+            #define _TE_ScrollArea_VARS { _TE_Composite_VARS }, viewport_w, viewport_h, pos_x, pos_y
+            struct CSA_s : CC_s {
+                FXint &viewport_w; FXint &viewport_h; FXint &pos_x; FXint &pos_y;
+            };
+
+                #define _TE_TreeList_VARS { _TE_ScrollArea_VARS }, font, textColor, selbackColor, seltextColor, lineColor, indent, x, y, w, h
+                struct CTL_s : CSA_s {
+                    FXFont* &font; FXColor &textColor; FXColor &selbackColor; FXColor &seltextColor; FXColor &lineColor; FXint &indent; FXint xx; FXint yy; FXint ww; FXint hh;
+                };
+
+                    #define _TE_TreeItem_VARS { _TE_TreeList_VARS }, NULL!=item->parent, item->hasItems() || item->getFirst(), item->hasFocus(), item->isSelected(), item->isExpanded(), item->label, item->openIcon, item->closedIcon, item->state, item->x, item->y
+                    struct CTrI_s : CTL_s {
+                        FXbool hasParent; FXbool hasItems; FXbool iFocused; FXbool selected; FXbool expanded; FXString &label; FXIcon* &openIcon; FXIcon* &closedIcon; FXuint &state; FXint &x; FXint &y;
+                    };
+                    void paintTreeItem(CTrI_s c);
+
+        #define _TE_ScrollBar_VARS { _TE_Window_VARS }, range, page, line, pos, barsize, thumbsize, thumbpos, hiliteColor, shadowColor, borderColor, arrowColor, dragpoint, mode
+        struct CSB_s : CW_s { // scrollbar
+            FXint &range; FXint &page; FXint &line; FXint &pos; FXint &barsize; FXint &thumbsize; FXint &thumbpos; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor; FXColor &arrowColor; FXint &dragpoint; FXuchar &mode;
+        };
+        virtual void paintScrollBar(CSB_s c);
+        virtual void drawScrollBarButton(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
+        virtual void drawScrollBarLeftArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
+        virtual void drawScrollBarRightArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
+        virtual void drawScrollBarUpArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
+        virtual void drawScrollBarDownArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
+
+        #define _TE_DragCorner_VARS { _TE_Window_VARS }, hiliteColor, shadowColor, oldw, oldh, xoff, yoff
+        struct CDC_s : CW_s { // drag corner
+             FXColor &hiliteColor; FXColor &shadowColor; FXint &oldw; FXint &oldh; FXint &xoff; FXint &yoff;
+        };
+        virtual void paintDragCorner(CDC_s c);
+
+    // copied from FXWindow.h
+    enum {
+        FLAG_SHOWN        = 0x00000001,
+        FLAG_ENABLED      = 0x00000002,
+        FLAG_UPDATE       = 0x00000004,
+        FLAG_DROPTARGET   = 0x00000008,
+        FLAG_FOCUSED      = 0x00000010,
+        FLAG_DIRTY        = 0x00000020,
+        FLAG_RECALC       = 0x00000040,
+        FLAG_TIP          = 0x00000080,
+        FLAG_HELP         = 0x00000100,
+        FLAG_DEFAULT      = 0x00000200,
+        FLAG_INITIAL      = 0x00000400,
+        FLAG_SHELL        = 0x00000800,
+        FLAG_ACTIVE       = 0x00001000,
+        FLAG_PRESSED      = 0x00002000,
+        FLAG_KEY          = 0x00004000,
+        FLAG_CARET        = 0x00008000,
+        FLAG_CHANGED      = 0x00010000,
+        FLAG_LASSO        = 0x00020000,
+        FLAG_TRYDRAG      = 0x00040000,
+        FLAG_DODRAG       = 0x00080000,
+        FLAG_SCROLLINSIDE = 0x00100000,
+        FLAG_SCROLLING    = 0x00200000,
+        FLAG_OWNED        = 0x00400000
     };
-#define _TE_LABEL_VARS _TE_FRAME_VARS, labelWidth(label), labelHeight(label), label, icon, font, hotoff, textColor
-    struct CL_s : CF_s { // label
-        FXint lw; FXint lh; FXString &label; FXIcon* &icon; FXFont* &font; FXint &hotoff; FXColor &textColor;
+
+    // copied from FXScrollBar.h
+    enum {
+        MODE_NONE,
+        MODE_INC,
+        MODE_DEC,
+        MODE_PAGE_INC,
+        MODE_PAGE_DEC,
+        MODE_DRAG,
+        MODE_FINE_DRAG
     };
-#define _TE_BUTTON_VARS _TE_LABEL_VARS, state
-    struct CB_s : CL_s { // button
-        FXuchar &state;
+
+    // copied from FXTreeList.h
+    enum{
+        SELECTED        = 1,        /// Selected
+        FOCUS           = 2,        /// Focus
+        DISABLED        = 4,        /// Disabled
+        OPENED          = 8,        /// Opened
+        EXPANDED        = 16,       /// Expanded
+        HASITEMS        = 32,       /// Has virtual subitems
+        DRAGGABLE       = 64,       /// Draggable
+        OPENICONOWNED   = 128,      /// Open icon owned by item
+        CLOSEDICONOWNED = 256       /// Close icon owned by item
     };
-#define _TE_CHECK_BUTTON_VARS _TE_LABEL_VARS, checkColor, boxColor, check, oldcheck
-    struct CCB_s : CL_s { // check button
-        FXColor &checkColor; FXColor &boxColor; FXbool &check; FXbool &oldcheck;
-    };
-#define _TE_RADIO_BUTTON_VARS _TE_LABEL_VARS, radioColor, diskColor, check, oldcheck
-    struct CRB_s : CL_s { // radio button
-        FXColor &radioColor; FXColor &diskColor; FXbool &check; FXbool &oldcheck;
-    };
-#define _TE_MENU_BUTTON_VARS _TE_LABEL_VARS, state
-    struct CMB_s : CL_s { // menu button
-        FXbool &state;
-    };
-#define _TE_ARROW_BUTTON_VARS _TE_FRAME_VARS, arrowColor, arrowSize, state
-    struct CAB_s : CF_s { // arrow button
-        FXColor &arrowColor; FXint &arrowSize; FXbool &state;
-    };
-#define _TE_PROGRESS_BAR_VARS _TE_FRAME_VARS, progress, total, barsize, font, barBGColor, barColor, textNumColor, textAltColor
-    struct CPB_s : CF_s { // progress bar
-        FXuint &progress; FXuint &total; FXint &barsize; FXFont* &font; FXColor &barBGColor; FXColor &barColor; FXColor &textNumColor; FXColor &textAltColor;
-    };
-#define _TE_MENU_CAPTION_VARS _TE_WINDOW_VARS, label, icon, font, hotoff, textColor, selbackColor, seltextColor, hiliteColor, shadowColor
-    struct CMC_s : CW_s { // menu caption
-        FXString &label; FXIcon* &icon; FXFont* &font; FXint &hotoff; FXColor &textColor; FXColor &selbackColor; FXColor &seltextColor; FXColor &hiliteColor; FXColor &shadowColor;
-    };
-#define _TE_MENU_TITLE_VARS _TE_MENU_CAPTION_VARS, backColor
-    struct CMT_s : CMC_s { // menu title
-        FXColor &baseColor;
-    };
-#define _TE_MENU_COMMAND_VARS _TE_MENU_CAPTION_VARS, accel
-    struct CMCo_s : CMC_s { // menu command
-        FXString &accel;
-    };
-#define _TE_MENU_RADIO_VARS _TE_MENU_COMMAND_VARS, check, radioColor
-    struct CMR_s : CMCo_s { // menu radio
-        FXuchar &check; FXColor &radioColor;
-    };
-#define _TE_MENU_CHECK_VARS _TE_MENU_COMMAND_VARS, check, boxColor
-    struct CMCh_s : CMCo_s { // menu check
-        FXuchar &check; FXColor &boxColor;
-    };
-#define _TE_MENU_SEPARATOR_VARS _TE_WINDOW_VARS, hiliteColor, shadowColor, getApp()->getBorderColor()
-    struct CMS_s : CW_s { // menu separator
-        FXColor &hiliteColor; FXColor &shadowColor; FXColor borderColor;
-    };
-#define _TE_TAB_ITEM_VARS _TE_LABEL_VARS
-    struct CTI_s : CL_s { // tab item
-    };
-#define _TE_DOCK_HANDLER_VARS _TE_FRAME_VARS
-    struct CDH_s : CF_s { // dock handler
-    };
-#define _TE_TOOL_BAR_GRIP_VARS _TE_DOCK_HANDLER_VARS, activeColor
-    struct CTBG_s : CDH_s { // tool bar grip
-        FXColor &activeColor;
-    };
-#define _TE_SEPARATOR_VARS _TE_FRAME_VARS
-    struct CS_s : CF_s { // separator
-    };
-#define _TE_COMPOSITE_VARS _TE_WINDOW_VARS
-    struct CC_s : CW_s { // composite
-    };
-#define _TE_PACKER_VARS _TE_COMPOSITE_VARS, baseColor, hiliteColor, shadowColor, borderColor, padtop, padbottom, padleft, padright, hspacing, vspacing, border
-    struct CP_s : CC_s { // packer
-        FXColor &baseColor; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor; FXint &padtop; FXint &padbottom; FXint &padleft; FXint &padright; FXint &hspacing; FXint &vspacing; FXint &border;
-    };
-#define _TE_GROUP_BOX_VARS _TE_PACKER_VARS, label, font, textColor
-    struct CGB_s : CP_s { // group box
-        FXString &label; FXFont* &font; FXColor &textColor;
-    };
-#define _TE_DRAG_CORNER_VARS _TE_WINDOW_VARS, hiliteColor, shadowColor, oldw, oldh, xoff, yoff
-    struct CDC_s : CW_s { // drag corner
-         FXColor &hiliteColor; FXColor &shadowColor; FXint &oldw; FXint &oldh; FXint &xoff; FXint &yoff;
-    };
-    virtual void paintFrame(CF_s c);
-    virtual void paintLabel(CL_s c);
-	virtual void paintButton(CB_s c);
-	virtual void paintCheckButton(CCB_s c);
-	virtual void paintRadioButton(CRB_s c);
-	virtual void paintMenuButton(CMB_s c);
-	virtual void paintArrowButton(CAB_s c);
-	virtual void paintProgressBar(CPB_s c);
-	virtual void paintMenuTitle(CMT_s c);
-	virtual void paintMenuRadio(CMR_s c);
-	virtual void paintMenuCheck(CMCh_s c);
-	virtual void paintMenuSeparator(CMS_s c);
-	virtual void paintTabItem(CTI_s c);
-	virtual void paintToolBarGrip(CTBG_s c);
-	virtual void paintSeparator(CS_s c);
-	virtual void paintMenuCommand(CMCo_s c);
-	virtual void paintGroupBox(CGB_s c);
-	virtual void paintDragCorner(CDC_s c);
-    virtual void drawGradientRectangle(CW_s c, FXColor upper, FXColor lower, FXint x, FXint y, FXint w, FXint h, FXbool vert = true);
-    virtual void drawBorderRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawRidgeRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawGrooveRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawDoubleRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawDoubleSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawFrame(CF_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void drawLabel(CL_s c, FXint tx, FXint ty, FXint tw, FXint th);
-    virtual void drawProgressBarInterior(CPB_s c);
-private:
-    void just_x(CL_s* c, FXint& tx,FXint& ix,FXint tw,FXint iw);
-    void just_y(CL_s* c, FXint& tx,FXint& ix,FXint tw,FXint iw);
 };

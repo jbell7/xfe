@@ -1,2666 +1,2705 @@
 
 #include <fx.h>
-#include "i18n.h"
+
+#include "fxdefs.h"
 #include "xfedefs.h"
 #include "ThemeEngine.h"
 
-// Xfe's theme
-
-// Threshold used to check if dark theme
-#define DARK_COLOR_THRESHOLD    125
-
-// Lightness factor for disabled text in dark theme
-#define DARK_DISABLED_TEXT_LIGHTNESS 1.3
-
-
-//
-// Specific functions and macros
-//
-
-
-// These macros are used to simplify the code
-// They draw a button with gradient effect in up or down state
-
-#define DRAW_MODERN_BUTTON_UP                                                                              \
-        c.dc.setForeground(c.backColor);                                                                       \
-        c.dc.drawPoints(basebackground, 4);                                                                  \
-                                                                                                           \
-        c.dc.setForeground(bordercolor);                                                                     \
-        c.dc.drawRectangle(2, 0, c.width - 5, 0);                                                              \
-        c.dc.drawRectangle(2, c.height - 1, c.width - 5, c.height - 1);                                            \
-        c.dc.drawRectangle(0, 2, 0, c.height - 5);                                                             \
-        c.dc.drawRectangle(c.width - 1, 2, 0, c.height - 5);                                                     \
-        c.dc.drawPoints(bordercorners, 4);                                                                   \
-        c.dc.setForeground(shadecolor);                                                                      \
-        c.dc.drawPoints(bordershade, 16);                                                                    \
-                                                                                                           \
-        drawGradientRectangle(c, topcolor, bottomcolor, 2, 1, c.width - 4, c.height - 2);                     \
-        c.dc.setForeground(topcolor);                                                                        \
-        c.dc.drawRectangle(1, 3, 0, c.height - 7);                                                             \
-        c.dc.setForeground(bottomcolor);                                                                     \
-        c.dc.drawRectangle(c.width - 2, 3, 0, c.height - 7);
-
-
-#define DRAW_MODERN_BUTTON_DOWN                                                                            \
-        c.dc.setForeground(shadecolor);                                                                      \
-        c.dc.fillRectangle(0, 0, c.width, c.height);                                                             \
-                                                                                                           \
-        c.dc.setForeground(c.backColor);                                                                       \
-        c.dc.drawPoints(basebackground, 4);                                                                  \
-                                                                                                           \
-        c.dc.setForeground(bordercolor);                                                                     \
-        c.dc.drawRectangle(2, 0, c.width - 5, 0);                                                              \
-        c.dc.drawRectangle(2, c.height - 1, c.width - 5, c.height - 1);                                            \
-        c.dc.drawRectangle(0, 2, 0, c.height - 5);                                                             \
-        c.dc.drawRectangle(c.width - 1, 2, 0, c.height - 5);                                                     \
-        c.dc.drawPoints(bordercorners, 4);                                                                   \
-        c.dc.setForeground(shadecolor);                                                                      \
-        c.dc.drawPoints(bordershade, 16);
-
-
-#define DRAW_MODERN_BUTTON_DOWN_NO_BORDER                                                                  \
-        FXuint rk = FXREDVAL(c.backColor);                                                                   \
-        FXuint gk = FXGREENVAL(c.backColor);                                                                 \
-        FXuint bk = FXBLUEVAL(c.backColor);                                                                  \
-                                                                                                           \
-        if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)                                                     \
-        {                                                                                                  \
-            shadecolor = FXRGB(FXMIN(1.3 * rk, 255), FXMIN(1.3 * gk, 255), FXMIN(1.3 * bk, 255));          \
-        }                                                                                                  \
-        c.dc.setForeground(shadecolor);                                                                      \
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-
-
-#define INIT_MODERN                                                                                        \
-        static FXbool init = true;                                                                         \
-        static FXColor topcolor, bottomcolor, shadecolor, bordercolor;                                     \
-                                                                                                           \
-        FXPoint basebackground[4] = { FXPoint(0, 0), FXPoint(c.width - 1, 0), FXPoint(0, c.height - 1),        \
-                                      FXPoint(c.width - 1, c.height - 1) };                                    \
-        FXPoint bordershade[16] = { FXPoint(0, 1), FXPoint(1, 0), FXPoint(1, 2), FXPoint(2, 1),            \
-                                    FXPoint(c.width - 2, 0), FXPoint(c.width - 1, 1), FXPoint(c.width - 3, 1),   \
-                                    FXPoint(c.width - 2, 2), FXPoint(0, c.height - 2), FXPoint(1, c.height - 1), \
-                                    FXPoint(1, c.height - 3), FXPoint(2, c.height - 2),                        \
-                                    FXPoint(c.width - 1, c.height - 2), FXPoint(c.width - 2, c.height - 1),        \
-                                    FXPoint(c.width - 2, c.height - 3), FXPoint(c.width - 3, c.height - 2)         \
-        };                                                                                                 \
-        FXPoint bordercorners[4] = { FXPoint(1, 1), FXPoint(1, c.height - 2), FXPoint(c.width - 2, 1),         \
-                                     FXPoint(c.width - 2, c.height - 2) };                                     \
-                                                                                                           \
-        if (init)                                                                                          \
-        {                                                                                                  \
-            FXuint r = FXREDVAL(c.baseColor);                                                                \
-            FXuint g = FXGREENVAL(c.baseColor);                                                              \
-            FXuint b = FXBLUEVAL(c.baseColor);                                                               \
-                                                                                                           \
-            topcolor = FXRGB(FXMIN(1.1 * r, 255), FXMIN(1.1 * g, 255), FXMIN(1.1 * b, 255));               \
-            (void)topcolor;             /* Trick to avoid unused variable compiler warning */              \
-            bottomcolor = FXRGB(0.9 * r, 0.9 * g, 0.9 * b);                                                \
-            (void)bottomcolor;          /* Trick to avoid unused variable compiler warning */              \
-            shadecolor = FXRGB(0.9 * r, 0.9 * g, 0.9 * b);                                                 \
-            bordercolor = FXRGB(0.5 * r, 0.5 * g, 0.5 * b);                                                \
-                                                                                                           \
-            init = false;                                                                                  \
-        }
-
 #define FRAME_MASK (FRAME_SUNKEN|FRAME_RAISED|FRAME_THICK)
 
-void ThemeEngine::paintFrame(CF_s c)
-{
-	c.dc.setForeground(c.backColor);
-	c.dc.fillRectangle(c.border, c.border, c.width-(c.border<<1), c.height-(c.border<<1));
-	drawFrame(c, 0, 0, c.width, c.height);
-}
+#define MENUBUTTONARROW_WIDTH   11
+#define MENUBUTTONARROW_HEIGHT  5
 
-void ThemeEngine::paintLabel(CL_s c)
-{
-    FXint tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
+#define TAB_ORIENT_MASK    (TAB_TOP|TAB_LEFT|TAB_RIGHT|TAB_BOTTOM)
+#define TABBOOK_MASK       (TABBOOK_SIDEWAYS|TABBOOK_BOTTOMTABS)
 
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(0, 0, c.width, c.height);
-    if (!c.label.empty())
-    {
-        tw = c.lw;
-        th = c.lh;
-    }
-    if (c.icon)
-    {
-        iw = c.icon->getWidth();
-        ih = c.icon->getHeight();
-    }
-    just_x(&c, tx, ix, tw, iw);
-    just_y(&c, ty, iy, th, ih);
-    if (c.icon)
-    {
-        if (c.enabled)
-        {
-            c.dc.drawIcon(c.icon, ix, iy);
-        }
-        else
-        {
-            c.dc.drawIconSunken(c.icon, ix, iy);
-        }
-    }
-    if (!c.label.empty())
-    {
-        c.dc.setFont(c.font);
-        if (c.enabled)
-        {
-            c.dc.setForeground(c.textColor);
-            drawLabel(c, tx + 1, ty + 1, tw, th);
-        }
-        else
-        {
-            // !!! Hack here !!!
-            FXColor backcolor = c.backColor;
-            FXuint rk = FXREDVAL(backcolor);
-            FXuint gk = FXREDVAL(backcolor);
-            FXuint bk = FXREDVAL(backcolor);
-
-            FXuint r = FXREDVAL(c.borderColor);
-            FXuint g = FXGREENVAL(c.borderColor);
-            FXuint b = FXBLUEVAL(c.borderColor);
-
-            FXColor color;
-            if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-            {
-                color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * r, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * g, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * b, 255));
-            }
-            else
-            {
-                color = c.borderColor;
-            }
-
-            c.dc.setForeground(color);
-            drawLabel(c, tx + 1, ty + 1, tw, th);
-        }
-    }
-    drawFrame(static_cast<CF_s>(c), 0, 0, c.width, c.height);
-}
-
-void ThemeEngine::paintButton(CB_s c)
-{
-    // Initialize modern controls
-    INIT_MODERN
-    CL_s l = static_cast<CL_s>(c);
-
-    int tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
-
-    // Button with nice gradient effect and rounded corners
-    // Toolbar style
-    if (c.options & BUTTON_TOOLBAR)
-    {
-        // Enabled and cursor inside, and up
-        if (c.enabled && c.underCursor && (c.state == STATE_UP))
-        {
-            DRAW_MODERN_BUTTON_UP
-        }
-        // Enabled and cursor inside and down
-        else if (c.enabled && c.underCursor && (c.state == STATE_DOWN))
-        {
-            DRAW_MODERN_BUTTON_DOWN
-        }
-        // Enabled and checked
-        else if (c.enabled && (c.state == STATE_ENGAGED))
-        {
-            DRAW_MODERN_BUTTON_UP
-        }
-        // Disabled or unchecked or not under cursor
-        else
-        {
-            // Down
-            if (c.state == STATE_DOWN)
-            {
-                DRAW_MODERN_BUTTON_DOWN_NO_BORDER
-            }
-            else
-            {
-                c.dc.setForeground(c.backColor);
-                c.dc.fillRectangle(0, 0, c.width, c.height);
-            }
-        }
-    }
-    // Normal style
-    else
-    {
-        // Draw in up state if disabled or up
-        if (!c.enabled || (c.state == STATE_UP))
-        {
-            DRAW_MODERN_BUTTON_UP
-        }
-        // Draw in down state if enabled and either checked or pressed
-        else
-        {
-            DRAW_MODERN_BUTTON_DOWN
-        }
-    }
-
-    // Place text & icon
-    if (!c.label.empty())
-    {
-        tw = c.lw;
-        th = c.lh;
-    }
-    if (c.icon)
-    {
-        iw = c.icon->getWidth();
-        ih = c.icon->getHeight();
-    }
-
-    just_x(&l, tx, ix, tw, iw);
-    just_y(&l, ty, iy, th, ih);
-
-    // Shift a bit when pressed
-    if (c.state && (c.options & (FRAME_RAISED | FRAME_SUNKEN)))
-    {
-        ++tx;
-        ++ty;
-        ++ix;
-        ++iy;
-    }
-
-    // Draw enabled state
-    if (c.enabled)
-    {
-        if (c.icon)
-        {
-            c.dc.drawIcon(c.icon, ix, iy);
-        }
-        if (!c.label.empty())
-        {
-            c.dc.setFont(c.font);
-            c.dc.setForeground(c.textColor);
-            drawLabel(l, tx, ty, tw, th);
-        }
-        if (c.focused)
-        {
-            c.dc.drawFocusRectangle(c.border + 1, c.border + 1, c.width - 2 * c.border - 2, c.height - 2 * c.border - 2);
-        }
-    }
-    // Draw grayed-out state
-    else
-    {
-        if (c.icon)
-        {
-            c.dc.drawIconSunken(c.icon, ix, iy);
-        }
-        if (!c.label.empty())
-        {
-            c.dc.setFont(c.font);
-
-            // !!! Hack here !!!
-            FXColor backcolor = c.backColor;
-            FXuint rk = FXREDVAL(backcolor);
-            FXuint gk = FXREDVAL(backcolor);
-            FXuint bk = FXREDVAL(backcolor);
-
-            FXuint r = FXREDVAL(c.borderColor);
-            FXuint g = FXGREENVAL(c.borderColor);
-            FXuint b = FXBLUEVAL(c.borderColor);
-
-            FXColor color;
-            if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-            {
-                color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * r, 255), 
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * g, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * b, 255));
-            }
-            else
-            {
-                color = c.borderColor;
-            }
-
-            c.dc.setForeground(color);
-            paintLabel(l);
-        }
-    }
-}
-
-void ThemeEngine::paintCheckButton(CCB_s c)
-{
-    // Initialize modern controls (here we don't use the macro)
-    static FXbool init = true;
-    static FXColor shadecolor, bordercolor;
-    CL_s l = static_cast<CL_s>(c);
-
-    if (init)
-    {
-        FXuint r = FXREDVAL(c.baseColor);
-        FXuint g = FXGREENVAL(c.baseColor);
-        FXuint b = FXBLUEVAL(c.baseColor);
-
-        shadecolor = FXRGB(0.9 * r, 0.9 * g, 0.9 * b);
-        bordercolor = FXRGB(0.5 * r, 0.5 * g, 0.5 * b);
-
-        init = false;
-    }
-
-    FXint tw = 0, th = 0, tx, ty, ix, iy;
-
-    // Figure text size
-    if (!c.label.empty())
-    {
-        tw = c.lw;
-        th = c.lh;
-    }
-
-    // Placement
-    just_x(&l, tx, ix, tw, c.scaleint * 13);
-    just_y(&l, ty, iy, th, c.scaleint * 13);
-    ix = FXMAX(ix, 0);
-    iy = FXMAX(iy, 0);
-
-    // Button with nice gradient effect and rounded corners
-    // Widget background
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.ev->rect.x, c.ev->rect.y, c.scaleint * c.ev->rect.w, c.scaleint * c.ev->rect.h);
-
-    FXRectangle recs[4];
-
-    // Check background
-    recs[0].x = ix + 2 * c.scaleint;
-    recs[0].y = iy + 2 * c.scaleint;
-    recs[0].w = 9 * c.scaleint;
-    recs[0].h = 9 * c.scaleint;
-    if ((c.check == MAYBE) || !c.enabled)
-    {
-        c.dc.setForeground(c.baseColor);
-    }
-    else
-    {
-        c.dc.setForeground(c.boxColor);
-    }
-    c.dc.fillRectangles(recs, 1);
-
-    // Check border
-    recs[0].x = ix + 2 * c.scaleint;
-    recs[0].y = iy + 1 * c.scaleint;
-    recs[0].w = 9 * c.scaleint;
-    recs[0].h = 1 * c.scaleint;
-    recs[1].x = ix + 2 * c.scaleint;
-    recs[1].y = iy + 11 * c.scaleint;
-    recs[1].w = 9 * c.scaleint;
-    recs[1].h = 1 * c.scaleint;
-    recs[2].x = ix + 1 * c.scaleint;
-    recs[2].y = iy + 2 * c.scaleint;
-    recs[2].w = 1 * c.scaleint;
-    recs[2].h = 9 * c.scaleint;
-    recs[3].x = ix + 11 * c.scaleint;
-    recs[3].y = iy + 2 * c.scaleint;
-    recs[3].w = 1 * c.scaleint;
-    recs[3].h = 9 * c.scaleint;
-    c.dc.setForeground(bordercolor);
-    c.dc.fillRectangles(recs, 4);
-
-    // Check border corners
-    recs[0].x = ix + 1 * c.scaleint;
-    recs[0].y = iy + 1 * c.scaleint;
-    recs[0].w = 1 * c.scaleint;
-    recs[0].h = 1 * c.scaleint;
-    recs[1].x = ix + 11 * c.scaleint;
-    recs[1].y = iy + 1 * c.scaleint;
-    recs[1].w = 1 * c.scaleint;
-    recs[1].h = 1 * c.scaleint;
-    recs[2].x = ix + 1 * c.scaleint;
-    recs[2].y = iy + 11 * c.scaleint;
-    recs[2].w = 1 * c.scaleint;
-    recs[2].h = 1 * c.scaleint;
-    recs[3].x = ix + 11 * c.scaleint;
-    recs[3].y = iy + 11 * c.scaleint;
-    recs[3].w = 1 * c.scaleint;
-    recs[3].h = 1 * c.scaleint;
-    c.dc.setForeground(shadecolor);
-    c.dc.fillRectangles(recs, 4);
-
-    // Check color
-    if ((c.check == MAYBE) || !c.enabled)
-    {
-        c.dc.setForeground(c.shadowColor);
-    }
-    else
-    {
-        c.dc.setForeground(c.checkColor);
-    }
-
-    // Show as +
-    if (c.options & CHECKBUTTON_PLUS)
-    {
-        if (c.check != true)
-        {
-            c.dc.fillRectangle(ix + c.scaleint * 6, iy + c.scaleint * 4, 1 * c.scaleint, 5 * c.scaleint);
-        }
-        c.dc.fillRectangle(ix + c.scaleint * 4, iy + c.scaleint * 6, 5 * c.scaleint, 1 * c.scaleint);
-    }
-    // Show as v
-    else
-    {
-        if (c.check != false)
-        {
-            FXRectangle recs[7];
-            recs[0].x = ix + 3 * c.scaleint;
-            recs[0].y = iy + 5 * c.scaleint;
-            recs[0].w = 1 * c.scaleint;
-            recs[0].h = 3 * c.scaleint;
-            recs[1].x = ix + 4 * c.scaleint;
-            recs[1].y = iy + 6 * c.scaleint;
-            recs[1].w = 1 * c.scaleint;
-            recs[1].h = 3 * c.scaleint;
-            recs[2].x = ix + 5 * c.scaleint;
-            recs[2].y = iy + 7 * c.scaleint;
-            recs[2].w = 1 * c.scaleint;
-            recs[2].h = 3 * c.scaleint;
-            recs[3].x = ix + 6 * c.scaleint;
-            recs[3].y = iy + 6 * c.scaleint;
-            recs[3].w = 1 * c.scaleint;
-            recs[3].h = 3 * c.scaleint;
-            recs[4].x = ix + 7 * c.scaleint;
-            recs[4].y = iy + 5 * c.scaleint;
-            recs[4].w = 1 * c.scaleint;
-            recs[4].h = 3 * c.scaleint;
-            recs[5].x = ix + 8 * c.scaleint;
-            recs[5].y = iy + 4 * c.scaleint;
-            recs[5].w = 1 * c.scaleint;
-            recs[5].h = 3 * c.scaleint;
-            recs[6].x = ix + 9 * c.scaleint;
-            recs[6].y = iy + 3 * c.scaleint;
-            recs[6].w = 1 * c.scaleint;
-            recs[6].h = 3 * c.scaleint;
-            c.dc.fillRectangles(recs, 7);
-        }
-    }
-
-    // Text
-    if (!c.label.empty() && (c.label != " "))
-    {
-        c.dc.setFont(c.font);
-        if (c.enabled)
-        {
-            c.dc.setForeground(c.textColor);
-            drawLabel(l, tx, ty, tw, th);
-            if (c.focused)
-            {
-                c.dc.drawFocusRectangle(tx - 1, ty - 1, tw + 2, th + 2);
-            }
-        }
-        else
-        {
-            // !!! Hack here !!!
-            FXColor backcolor = c.backColor;
-            FXuint rk = FXREDVAL(backcolor);
-            FXuint gk = FXREDVAL(backcolor);
-            FXuint bk = FXREDVAL(backcolor);
-
-            FXuint r = FXREDVAL(c.borderColor);
-            FXuint g = FXGREENVAL(c.borderColor);
-            FXuint b = FXBLUEVAL(c.borderColor);
-
-            FXColor color;
-            if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-            {
-                color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * r, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * g, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * b, 255));
-            }
-            else
-            {
-                color = c.borderColor;
-            }
-
-            c.dc.setForeground(color);
-            drawLabel(l, tx, ty, tw, th);
-        }
-    }
-
-    // Frame
-    drawFrame(static_cast<CF_s>(c), 0, 0, c.width, c.height);
-}
-
-void ThemeEngine::paintRadioButton(CRB_s c)
-{
-    FXint tw = 0, th = 0, tx, ty, ix, iy;
-    FXRectangle recs[6];
-    CL_s l = static_cast<CL_s>(c);
-
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-
-    if (!c.label.empty())
-    {
-        tw = c.lw;
-        th = c.lh;
-    }
-
-    // Placement
-    just_x(&l, tx, ix, tw, c.scaleint * 13);
-    just_y(&l, ty, iy, th, c.scaleint * 13);
-    ix = FXMAX(ix, 0);
-    iy = FXMAX(iy, 0);
-
-    // Inside
-    recs[0].x = ix + 4 * c.scaleint;
-    recs[0].y = iy + 2 * c.scaleint;
-    recs[0].w = 4 * c.scaleint;
-    recs[0].h = 1 * c.scaleint;
-    recs[1].x = ix + 3 * c.scaleint;
-    recs[1].y = iy + 3 * c.scaleint;
-    recs[1].w = 6 * c.scaleint;
-    recs[1].h = 1 * c.scaleint;
-    recs[2].x = ix + 2 * c.scaleint;
-    recs[2].y = iy + 4 * c.scaleint;
-    recs[2].w = 8 * c.scaleint;
-    recs[2].h = 4 * c.scaleint;
-    recs[3].x = ix + 3 * c.scaleint;
-    recs[3].y = iy + 8 * c.scaleint;
-    recs[3].w = 6 * c.scaleint;
-    recs[3].h = 1 * c.scaleint;
-    recs[4].x = ix + 4 * c.scaleint;
-    recs[4].y = iy + 9 * c.scaleint;
-    recs[4].w = 4 * c.scaleint;
-    recs[4].h = 1 * c.scaleint;
-
-    if (!c.enabled) // fix by Daniel Gehriger (gehriger@linkcad.com)
-    {
-        c.dc.setForeground(c.baseColor);
-    }
-    else
-    {
-        c.dc.setForeground(c.diskColor);
-    }
-    c.dc.fillRectangles(recs, 5);
-
-    // Radio button with modern appearance
-    // Top left inside
-    recs[0].x = ix + 4 * c.scaleint;
-    recs[0].y = iy + 1 * c.scaleint;
-    recs[0].w = 4 * c.scaleint;
-    recs[0].h = 1 * c.scaleint;
-    recs[1].x = ix + 2 * c.scaleint;
-    recs[1].y = iy + 2 * c.scaleint;
-    recs[1].w = 2 * c.scaleint;
-    recs[1].h = 1 * c.scaleint;
-    recs[2].x = ix + 8 * c.scaleint;
-    recs[2].y = iy + 2 * c.scaleint;
-    recs[2].w = 2 * c.scaleint;
-    recs[2].h = 1 * c.scaleint;
-    recs[3].x = ix + 2 * c.scaleint;
-    recs[3].y = iy + 3 * c.scaleint;
-    recs[3].w = 1 * c.scaleint;
-    recs[3].h = 1 * c.scaleint;
-    recs[4].x = ix + 1 * c.scaleint;
-    recs[4].y = iy + 4 * c.scaleint;
-    recs[4].w = 1 * c.scaleint;
-    recs[4].h = 4 * c.scaleint;
-    recs[5].x = ix + 2 * c.scaleint;
-    recs[5].y = iy + 8 * c.scaleint;
-    recs[5].w = 1 * c.scaleint;
-    recs[5].h = 2 * c.scaleint;
-    c.dc.setForeground(c.borderColor);
-    c.dc.fillRectangles(recs, 6);
-
-    // Bottom right inside
-    recs[0].x = ix + 9 * c.scaleint;
-    recs[0].y = iy + 3 * c.scaleint;
-    recs[0].w = 1 * c.scaleint;
-    recs[0].h = 1 * c.scaleint;
-    recs[1].x = ix + 10 * c.scaleint;
-    recs[1].y = iy + 4 * c.scaleint;
-    recs[1].w = 1 * c.scaleint;
-    recs[1].h = 4 * c.scaleint;
-    recs[2].x = ix + 9 * c.scaleint;
-    recs[2].y = iy + 8 * c.scaleint;
-    recs[2].w = 1 * c.scaleint;
-    recs[2].h = 1 * c.scaleint;
-    recs[3].x = ix + 8 * c.scaleint;
-    recs[3].y = iy + 9 * c.scaleint;
-    recs[3].w = 2 * c.scaleint;
-    recs[3].h = 1 * c.scaleint;
-    recs[4].x = ix + 3 * c.scaleint;
-    recs[4].y = iy + 9 * c.scaleint;
-    recs[4].w = 1 * c.scaleint;
-    recs[4].h = 1 * c.scaleint;
-    recs[5].x = ix + 4 * c.scaleint;
-    recs[5].y = iy + 10 * c.scaleint;
-    recs[5].w = 4 * c.scaleint;
-    recs[5].h = 1 * c.scaleint;
-    c.dc.setForeground(c.borderColor);
-    c.dc.fillRectangles(recs, 6);
-
-    // Ball inside
-    if (c.check != false)
-    {
-        recs[0].x = ix + 5 * c.scaleint;
-        recs[0].y = iy + 4 * c.scaleint;
-        recs[0].w = 2 * c.scaleint;
-        recs[0].h = 1 * c.scaleint;
-        recs[1].x = ix + 4 * c.scaleint;
-        recs[1].y = iy + 5 * c.scaleint;
-        recs[1].w = 4 * c.scaleint;
-        recs[1].h = 2 * c.scaleint;
-        recs[2].x = ix + 5 * c.scaleint;
-        recs[2].y = iy + 7 * c.scaleint;
-        recs[2].w = 2 * c.scaleint;
-        recs[2].h = 1 * c.scaleint;
-        if (c.enabled)
-        {
-            c.dc.setForeground(c.radioColor);
-        }
-        else
-        {
-            c.dc.setForeground(c.shadowColor);
-        }
-        c.dc.fillRectangles(recs, 3);
-    }
-
-    // Label
-    if (!c.label.empty())
-    {
-        c.dc.setFont(c.font);
-        if (c.enabled)
-        {
-            c.dc.setForeground(c.textColor);
-            drawLabel(l, tx, ty, tw, th);
-            if (c.focused)
-            {
-                c.dc.drawFocusRectangle(tx - 1, ty - 1, tw + 2 * c.scaleint, th + 2);
-            }
-        }
-        else
-        {
-            // !!! Hack here !!!
-            FXColor backcolor = c.backColor;
-            FXuint rk = FXREDVAL(backcolor);
-            FXuint gk = FXREDVAL(backcolor);
-            FXuint bk = FXREDVAL(backcolor);
-
-            FXuint r = FXREDVAL(c.borderColor);
-            FXuint g = FXGREENVAL(c.borderColor);
-            FXuint b = FXBLUEVAL(c.borderColor);
-
-            FXColor color;
-            if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-            {
-                color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * r, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * g, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * b, 255));
-            }
-            else
-            {
-                color = c.borderColor;
-            }
-
-            c.dc.setForeground(color);
-            drawLabel(l, tx, ty, tw, th);
-        }
-    }
-    drawFrame(static_cast<CF_s>(c), 0, 0, c.width, c.height);
-}
-
-#define MENUBUTTONARROW_WIDTH     11
-#define MENUBUTTONARROW_HEIGHT    5
-
-void ThemeEngine::paintMenuButton(CMB_s c)
-{
-    // Initialize modern controls
-    INIT_MODERN
-
-    int tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
-    FXPoint points[3];
-    CL_s l = static_cast<CL_s>(c);
-
-    // Button with nice gradient effect and rounded corners
-    // Toolbar style
-    if (c.options & MENUBUTTON_TOOLBAR)
-    {
-        // Enabled and cursor inside, and not popped up
-        if (c.enabled && c.underCursor && !c.state)
-        {
-            DRAW_MODERN_BUTTON_DOWN
-        }
-        // Enabled and popped up
-        else if (c.enabled && c.state)
-        {
-            DRAW_MODERN_BUTTON_UP
-        }
-        // Disabled or unchecked or not under cursor
-        else
-        {
-            c.dc.setForeground(c.backColor);
-            c.dc.fillRectangle(0, 0, c.width, c.height);
-        }
-    }
-    // Normal style
-    else
-    {
-        // Draw in up state if disabled or up
-        if (!c.enabled || !c.state)
-        {
-            DRAW_MODERN_BUTTON_UP
-        }
-        // If enabled and either checked or pressed
-        else
-        {
-            DRAW_MODERN_BUTTON_DOWN
-        }
-    }
-
-    // Position text & icon
-    if (!c.label.empty())
-    {
-        tw = c.lw;
-        th = c.lh;
-    }
-
-    // Icon?
-    if (c.icon)
-    {
-        iw = c.icon->getWidth();
-        ih = c.icon->getHeight();
-    }
-    // Arrows?
-    else if (!(c.options & MENUBUTTON_NOARROWS))
-    {
-        if (c.options & MENUBUTTON_LEFT)
-        {
-            ih = MENUBUTTONARROW_WIDTH;
-            iw = MENUBUTTONARROW_HEIGHT;
-        }
-        else
-        {
-            iw = MENUBUTTONARROW_WIDTH;
-            ih = MENUBUTTONARROW_HEIGHT;
-        }
-    }
-
-    // Keep some room for the arrow!
-    just_x(&l, tx, ix, tw, iw);
-    just_y(&l, ty, iy, th, ih);
-
-    // Move a bit when pressed
-    if (c.state)
-    {
-        ++tx;
-        ++ty;
-        ++ix;
-        ++iy;
-    }
-
-    // Draw icon
-    if (c.icon)
-    {
-        if (c.enabled)
-        {
-            c.dc.drawIcon(c.icon, ix, iy);
-        }
-        else
-        {
-            c.dc.drawIconSunken(c.icon, ix, iy);
-        }
-    }
-    // Draw arrows
-    else if (!(c.options & MENUBUTTON_NOARROWS))
-    {
-        // Right arrow
-        if ((c.options & MENUBUTTON_RIGHT) == MENUBUTTON_RIGHT)
-        {
-            if (c.enabled)
-            {
-                c.dc.setForeground(c.textColor);
-            }
-            else
-            {
-                c.dc.setForeground(c.shadowColor);
-            }
-            points[0].x = ix;
-            points[0].y = iy;
-            points[1].x = ix;
-            points[1].y = iy + MENUBUTTONARROW_WIDTH - 1;
-            points[2].x = ix + MENUBUTTONARROW_HEIGHT;
-            points[2].y = (short)(iy + (MENUBUTTONARROW_WIDTH >> 1));
-            c.dc.fillPolygon(points, 3);
-        }
-        // Left arrow
-        else if (c.options & MENUBUTTON_LEFT)
-        {
-            if (c.enabled)
-            {
-                c.dc.setForeground(c.textColor);
-            }
-            else
-            {
-                c.dc.setForeground(c.shadowColor);
-            }
-            points[0].x = ix + MENUBUTTONARROW_HEIGHT;
-            points[0].y = iy;
-            points[1].x = ix + MENUBUTTONARROW_HEIGHT;
-            points[1].y = iy + MENUBUTTONARROW_WIDTH - 1;
-            points[2].x = ix;
-            points[2].y = (short)(iy + (MENUBUTTONARROW_WIDTH >> 1));
-            c.dc.fillPolygon(points, 3);
-        }
-        // Up arrow
-        else if (c.options & MENUBUTTON_UP)
-        {
-            if (c.enabled)
-            {
-                c.dc.setForeground(c.textColor);
-            }
-            else
-            {
-                c.dc.setForeground(c.shadowColor);
-            }
-            points[0].x = (short)(ix + (MENUBUTTONARROW_WIDTH >> 1));
-            points[0].y = iy - 1;
-            points[1].x = ix;
-            points[1].y = iy + MENUBUTTONARROW_HEIGHT;
-            points[2].x = ix + MENUBUTTONARROW_WIDTH;
-            points[2].y = iy + MENUBUTTONARROW_HEIGHT;
-            c.dc.fillPolygon(points, 3);
-        }
-        // Down arrow
-        else
-        {
-            if (c.enabled)
-            {
-                c.dc.setForeground(c.textColor);
-            }
-            else
-            {
-                c.dc.setForeground(c.shadowColor);
-            }
-            points[0].x = ix + 1;
-            points[0].y = iy;
-            points[2].x = ix + MENUBUTTONARROW_WIDTH - 1;
-            points[2].y = iy;
-            points[1].x = (short)(ix + (MENUBUTTONARROW_WIDTH >> 1));
-            points[1].y = iy + MENUBUTTONARROW_HEIGHT;
-            c.dc.fillPolygon(points, 3);
-        }
-    }
-
-    // Draw text
-    if (!c.label.empty())
-    {
-        c.dc.setFont(c.font);
-        if (c.enabled)
-        {
-            c.dc.setForeground(c.textColor);
-            drawLabel(l, tx, ty, tw, th);
-        }
-        else
-        {
-            c.dc.setForeground(c.hiliteColor);
-            drawLabel(l, tx + 1, ty + 1, tw, th);
-            c.dc.setForeground(c.shadowColor);
-            drawLabel(l, tx, ty, tw, th);
-        }
-    }
-
-    // Draw focus
-    if (c.focused)
-    {
-        if (c.enabled)
-        {
-            c.dc.drawFocusRectangle(c.border + 1, c.border + 1, c.width - 2 * c.border - 2, c.height - 2 * c.border - 2);
-        }
-    }
-}
-
-void ThemeEngine::paintArrowButton(CAB_s c) {
-    // Initialize modern controls
-    INIT_MODERN
-
-    FXPoint points[3];
-    int xx, yy, ww, hh, q;
-
-    // Button with nice gradient effect and rounded corners
-    // Toolbar style
-    if (c.options & ARROW_TOOLBAR)
-    {
-        // Enabled and cursor inside, and up
-        if (c.enabled && c.underCursor && !c.state)
-        {
-            DRAW_MODERN_BUTTON_UP
-        }
-        // Enabled and cursor inside and down
-        else if (c.enabled && c.state)
-        {
-            DRAW_MODERN_BUTTON_DOWN
-        }
-        // Disabled or unchecked or not under cursor
-        else
-        {
-            c.dc.setForeground(c.backColor);
-            c.dc.fillRectangle(0, 0, c.width, c.height);
-        }
-    }
-    // Normal style
-    else
-    {
-        // Draw sunken if enabled and pressed
-        if (c.enabled && c.state)
-        {
-            DRAW_MODERN_BUTTON_DOWN
-        }
-        // Draw in up state if disabled or up
-        else
-        {
-            DRAW_MODERN_BUTTON_UP
-        }
-    }
-
-    // Compute size of the arrows
-    ww = c.width - c.padleft - c.padright - (c.border << 1);
-    hh = c.height - c.padtop - c.padbottom - (c.border << 1);
-    if (c.options & (ARROW_UP | ARROW_DOWN))
-    {
-        q = ww | 1;
-        if (q > (hh << 1))
-        {
-            q = (hh << 1) - 1;
-        }
-        ww = q;
-        hh = q >> 1;
-    }
-    else
-    {
-        q = hh | 1;
-        if (q > (ww << 1))
-        {
-            q = (ww << 1) - 1;
-        }
-        ww = q >> 1;
-        hh = q;
-    }
-
-    if (c.options & JUSTIFY_LEFT)
-    {
-        xx = c.padleft + c.border;
-    }
-    else if (c.options & JUSTIFY_RIGHT)
-    {
-        xx = c.width - ww - c.padright - c.border;
-    }
-    else
-    {
-        xx = (c.width - ww) / 2;
-    }
-
-    if (c.options & JUSTIFY_TOP)
-    {
-        yy = c.padtop + c.border;
-    }
-    else if (c.options & JUSTIFY_BOTTOM)
-    {
-        yy = c.height - hh - c.padbottom - c.border;
-    }
-    else
-    {
-        yy = (c.height - hh) / 2;
-    }
-
-    if (c.state)
-    {
-        ++xx;
-        ++yy;
-    }
-
-    if (c.enabled)
-    {
-        c.dc.setForeground(c.arrowColor);
-    }
-    else
-    {
-        c.dc.setForeground(c.shadowColor);
-    }
-
-    // NB Size of arrow should stretch
-    if (c.options & ARROW_UP)
-    {
-        points[0].x = xx + (ww >> 1);
-        points[0].y = yy - 1;
-        points[1].x = xx;
-        points[1].y = yy + hh;
-        points[2].x = xx + ww;
-        points[2].y = yy + hh;
-        c.dc.fillPolygon(points, 3);
-    }
-    else if (c.options & ARROW_DOWN)
-    {
-        points[0].x = xx + 1;
-        points[0].y = yy;
-        points[1].x = xx + ww - 1;
-        points[1].y = yy;
-        points[2].x = xx + (ww >> 1);
-        points[2].y = yy + hh;
-        c.dc.fillPolygon(points, 3);
-    }
-    else if (c.options & ARROW_LEFT)
-    {
-        points[0].x = xx + ww;
-        points[0].y = yy;
-        points[1].x = xx + ww;
-        points[1].y = yy + hh - 1;
-        points[2].x = xx;
-        points[2].y = yy + (hh >> 1);
-        c.dc.fillPolygon(points, 3);
-    }
-    else if (c.options & ARROW_RIGHT)
-    {
-        points[0].x = xx;
-        points[0].y = yy;
-        points[1].x = xx;
-        points[1].y = yy + hh - 1;
-        points[2].x = xx + ww;
-        points[2].y = yy + (hh >> 1);
-        c.dc.fillPolygon(points, 3);
-    }
-}
-
-void ThemeEngine::paintProgressBar(CPB_s c)
-{
-    // Initialize modern controls
-    INIT_MODERN
-
-    // Draw borders if any
-    drawFrame(c, 0, 0, c.width, c.height);
-
-    // Background
-    c.dc.setForeground(c.baseColor);
-    c.dc.fillRectangle(c.border, c.border, c.width - (c.border << 1), c.height - (c.border << 1));
-
-    // !!! Hack to get a rounded rectangle shape only if _TEXTFIELD_NOFRAME is not specified !!!
-    if (!(c.options & _TEXTFIELD_NOFRAME))
-    {
-        // Outside Background
-        c.dc.setForeground(c.baseColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        c.dc.drawPoints(basebackground, 4);
-
-        // Border
-        c.dc.setForeground(bordercolor);
-        c.dc.drawRectangle(2, 0, c.width - 5, 0);
-        c.dc.drawRectangle(2, c.height - 1, c.width - 5, c.height - 1);
-        c.dc.drawRectangle(0, 2, 0, c.height - 5);
-        c.dc.drawRectangle(c.width - 1, 2, 0, c.height - 5);
-        c.dc.drawPoints(bordercorners, 4);
-        c.dc.setForeground(shadecolor);
-        c.dc.drawPoints(bordershade, 16);
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(2, 1, c.width - 4, c.height - 2);
-    }
-    // !!! End of hack
-
-    // Interior
-    drawProgressBarInterior(c);
-}
+#define GRIP_SINGLE  3          // Single grip for arrangable toolbars
+#define GRIP_DOUBLE  7          // Double grip for dockable toolbars
 
 #define LEADSPACE   22
 #define TRAILSPACE  16
 
-void ThemeEngine::paintMenuTitle(CMT_s c)
-{
-    // Initialize modern controls
-    FXColor baseColor = c.backColor;
-    INIT_MODERN
+#define dc c.dc
+#define ev c.ev
+#define font c.font
+#define icon c.icon
+#define label c.label
+#define options c.options
+#define flags c.flags
+#define width c.width
+#define height c.height
+#define padleft c.padleft
+#define padright c.padright
+#define padtop c.padtop
+#define padbottom c.padbottom
+#define hotoff c.hotoff
+#define border c.border
+#define state c.state
+#define check c.check
+#define accel c.accel
+#define progress c.progress
+#define total c.total
+#define barsize c.barsize
+#define font c.font
+#define barBGColor c.barBGColor
+#define barColor c.barColor
+#define textNumColor c.textNumColor
+#define textAltColor c.textAltColor
+#define contents c.contents
+#define cursor c.cursor
+#define cursorColor c.cursorColor
+#define anchor c.anchor
+#define shift c.shift
+#define baseColor c.baseColor
+#define backColor c.backColor
+#define borderColor c.borderColor
+#define textColor c.textColor
+#define hiliteColor c.hiliteColor
+#define shadowColor c.shadowColor
+#define boxColor c.boxColor
+#define checkColor c.checkColor
+#define radioColor c.radioColor
+#define diskColor c.diskColor
+#define activeColor c.activeColor
+#define arrowColor c.arrowColor
+#define selbackColor c.selbackColor
+#define seltextColor c.seltextColor
+#define down c.down
+#define alticon c.alticon
+#define altlabel c.altlabel
+#define althotoff c.althotoff
+#define mode c.mode
+#define thumbsize c.thumbsize
+#define thumbpos c.thumbpos
+#define pos_x c.pos_x
+#define pos_y c.pos_y
+#define isEnabled() c.enabled
+#define isDefault() c.isDefault
+#define hasFocus() c.focused
+#define hasSelection() c.hasSelection
+#define isActive() c.active
+#define underCursor() c.underCursor
+#define labelWidth(_) c.lw
+#define labelHeight(_) c.lh
 
-    FXint xx, yy;
+void ThemeEngine::paintWindow(CW_s c){
+  dc.setForeground(backColor);
+  dc.fillRectangle(0,0,width,height);
+  }
 
-    c.dc.setFont(c.font);
-    xx = 6;
-    yy = 0;
+void ThemeEngine::paintFrame(CF_s c){
+  dc.setForeground(backColor);
+  dc.fillRectangle(border,border,width-(border<<1),height-(border<<1));
+  drawFrame(c,0,0,width,height);
+  }
 
-    if (c.enabled)
-    {
-        if (c.active)
-        {
-            // Button with nice gradient effect and rounded corners
-            c.dc.setForeground(c.selbackColor);
-            c.dc.fillRectangle(0, 0, c.width, c.height);
-            c.dc.setForeground(c.backColor);
-            c.dc.drawPoints(basebackground, 4);
-            c.dc.setForeground(bordercolor);
-            c.dc.drawRectangle(2, 0, c.width - 5, 0);
-            c.dc.drawRectangle(2, c.height - 1, c.width - 5, c.height - 1);
-            c.dc.drawRectangle(0, 2, 0, c.height - 5);
-            c.dc.drawRectangle(c.width - 1, 2, 0, c.height - 5);
-            c.dc.drawPoints(bordercorners, 4);
-            c.dc.setForeground(c.selbackColor);
-            c.dc.drawPoints(bordershade, 16);
-
-            xx++;
-            yy++;
-        }
-        else if (c.underCursor)
-        {
-            // Button with nice gradient effect and rounded corners
-            DRAW_MODERN_BUTTON_UP
-        }
-        else
-        {
-            c.dc.setForeground(c.backColor);
-            c.dc.fillRectangle(0, 0, c.width, c.height);
-        }
-
-        if (c.icon)
-        {
-            c.dc.drawIcon(c.icon, xx, yy + (c.height - c.icon->getHeight()) / 2);
-            xx += 5 + c.icon->getWidth();
-        }
-
-        if (!c.label.empty())
-        {
-            yy += c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setForeground(c.active ? c.seltextColor : c.textColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
+void ThemeEngine::paintLabel(CL_s c){
+  FXint      tw=0,th=0,iw=0,ih=0,tx,ty,ix,iy;
+  dc.setForeground(backColor);
+  dc.fillRectangle(0,0,width,height);
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
     }
+  if(icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
+    }
+  just_x(c,tx,ix,tw,iw);
+  just_y(c,ty,iy,th,ih);
+  if(icon){
+    if(isEnabled())
+      dc.drawIcon(icon,ix,iy);
     else
-    {
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (c.icon)
-        {
-            c.dc.drawIconSunken(c.icon, xx, yy + (c.height - c.icon->getHeight()) / 2);
-            xx += 5 + c.icon->getWidth();
-        }
-        if (!c.label.empty())
-        {
-            yy += c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.drawText(xx + 1, yy + 1, c.label);
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-            c.dc.setForeground(c.shadowColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
+      dc.drawIconSunken(icon,ix,iy);
     }
-}
-
-void ThemeEngine::paintMenuRadio(CMR_s c)
-{
-    FXint xx, yy;
-
-    xx = LEADSPACE;
-
-    // Grayed out
-    if (!c.enabled)
-    {
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-
-            // !!! Hack here !!!
-            FXColor backcolor = c.backColor;
-            FXuint rk = FXREDVAL(backcolor);
-            FXuint gk = FXREDVAL(backcolor);
-            FXuint bk = FXREDVAL(backcolor);
-
-            FXColor color;
-            if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-            {
-                color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * rk, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * gk, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * bk, 255));
-            }
-
-            c.dc.setForeground(color);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
+  if(!label.empty()){
+    dc.setFont(font);
+    if(isEnabled()){
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    else{
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
     }
-    // Active
-    else if (c.active)
-    {
-        c.dc.setForeground(c.selbackColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-            c.dc.setForeground(c.enabled ? c.seltextColor : c.shadowColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
+  drawFrame(c,0,0,width,height);
+  }
+
+void ThemeEngine::paintButton(CB_s c){
+  FXint tw=0,th=0,iw=0,ih=0,tx,ty,ix,iy;
+
+  // Got a border at all?
+  if(options&(FRAME_RAISED|FRAME_SUNKEN)){
+
+    // Toolbar style
+    if(options&BUTTON_TOOLBAR){
+
+      // Enabled and cursor inside, and up
+      if(isEnabled() && underCursor() && (state==STATE_UP)){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
         }
-    }
-    // Normal
-    else
-    {
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-            c.dc.setForeground(c.textColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
+
+      // Enabled and cursor inside and down
+      else if(isEnabled() && underCursor() && (state==STATE_DOWN)){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
         }
-    }
 
-    // Draw the radio
-    xx = 5 / c.scaleint;
-    yy = (c.height - 9 * c.scaleint) / 2;
-
-    if (!c.enabled)
-    {
-        c.dc.setForeground(c.backColor);
-    }
-    else
-    {
-        c.dc.setForeground(c.radioColor);
-    }
-    c.dc.fillArc(xx, yy, 9 * c.scaleint, 9 * c.scaleint, 0, 360 * 64);
-    c.dc.setForeground(c.shadowColor);
-    c.dc.drawArc(xx, yy, 9 * c.scaleint, 9 * c.scaleint, 0, 360 * 64);
-
-    // Draw the bullit
-    if (c.check != FALSE)
-    {
-        FXRectangle recs[3];
-        recs[0].x = xx + 4 * c.scaleint;
-        recs[0].y = yy + 3 * c.scaleint;
-        recs[0].w = 2 * c.scaleint;
-        recs[0].h = 1 * c.scaleint;
-        recs[1].x = xx + 3 * c.scaleint;
-        recs[1].y = yy + 4 * c.scaleint;
-        recs[1].w = 4 * c.scaleint;
-        recs[1].h = 2 * c.scaleint;
-        recs[2].x = xx + 4 * c.scaleint;
-        recs[2].y = yy + 6 * c.scaleint;
-        recs[2].w = 2 * c.scaleint;
-        recs[2].h = 1 * c.scaleint;
-        if (c.enabled)
-        {
-            if (c.check == MAYBE)
-            {
-                c.dc.setForeground(c.shadowColor);
-            }
-            else
-            {
-                c.dc.setForeground(c.textColor);
-            }
+      // Enabled and checked
+      else if(isEnabled() && (state==STATE_ENGAGED)){
+        dc.setForeground(hiliteColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
         }
-        else
-        {
-            c.dc.setForeground(c.shadowColor);
+
+      // Disabled or unchecked or not under cursor
+      else{
+        dc.setForeground(backColor);
+        dc.fillRectangle(0,0,width,height);
         }
-        c.dc.fillRectangles(recs, 3);
+      }
+
+    // Normal style
+    else{
+
+      // Default
+      if(isDefault()){
+
+        // Draw in up state if disabled or up
+        if(!isEnabled() || (state==STATE_UP)){
+          dc.setForeground(backColor);
+          dc.fillRectangle(border+1,border+1,width-border*2-1,height-border*2-1);
+          if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,1,1,width-1,height-1);
+          else drawRaisedRectangle(c,1,1,width-1,height-1);
+          }
+
+        // Draw sunken if enabled and either checked or pressed
+        else{
+          if(state==STATE_ENGAGED) dc.setForeground(hiliteColor); else dc.setForeground(backColor);
+          dc.fillRectangle(border,border,width-border*2-1,height-border*2-1);
+          if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width-1,height-1);
+          else drawSunkenRectangle(c,0,0,width-1,height-1);
+          }
+
+        // Black default border
+        drawBorderRectangle(c,0,0,width,height);
+        }
+
+      // Non-Default
+      else{
+
+        // Draw in up state if disabled or up
+        if(!isEnabled() || (state==STATE_UP)){
+          dc.setForeground(backColor);
+          dc.fillRectangle(border,border,width-border*2,height-border*2);
+          if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+          else drawRaisedRectangle(c,0,0,width,height);
+          }
+
+        // Draw sunken if enabled and either checked or pressed
+        else{
+          if(state==STATE_ENGAGED) dc.setForeground(hiliteColor); else dc.setForeground(backColor);
+          dc.fillRectangle(border,border,width-border*2,height-border*2);
+          if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+          else drawSunkenRectangle(c,0,0,width,height);
+          }
+        }
+      }
     }
-}
-
-void ThemeEngine::paintMenuCheck(CMCh_s c)
-{
-    FXint xx, yy;
-
-    xx = LEADSPACE;
-
-    // Grayed out
-    if (!c.enabled)
-    {
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-
-            // !!! Hack here !!!
-            FXColor backcolor = c.backColor;
-            FXuint rk = FXREDVAL(backcolor);
-            FXuint gk = FXREDVAL(backcolor);
-            FXuint bk = FXREDVAL(backcolor);
-
-            FXColor color;
-            if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-            {
-                color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * rk, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * gk, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * bk, 255));
-            }
-
-            c.dc.setForeground(color);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
-    }
-    // Active
-    else if (c.active)
-    {
-        c.dc.setForeground(c.selbackColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-            c.dc.setForeground(c.enabled ? c.seltextColor : c.shadowColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
-    }
-    // Normal
-    else
-    {
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-            c.dc.setForeground(c.textColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
+  // No borders
+  else{
+    if(isEnabled() && (state==STATE_ENGAGED)){
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(0,0,width,height);
+      }
+    else{
+      dc.setForeground(backColor);
+      dc.fillRectangle(0,0,width,height);
+      }
     }
 
-    // Draw the box
-    xx = 5 / c.scaleint;
-    yy = (c.height - 9 * c.scaleint) / 2;
-    if (!c.enabled)
-    {
-        c.dc.setForeground(c.backColor);
+  // Place text & icon
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
     }
-    else
-    {
-        c.dc.setForeground(c.boxColor);
-    }
-    c.dc.fillRectangle(xx + 1, yy + 1, 8 * c.scaleint, 8 * c.scaleint);
-    c.dc.setForeground(c.shadowColor);
-    c.dc.drawRectangle(xx, yy, 9 * c.scaleint, 9 * c.scaleint);
-
-    // Draw the check
-    if (c.check != FALSE)
-    {
-        FXRectangle recs[7];
-        recs[0].x = xx + 2 * c.scaleint;
-        recs[0].y = yy + 4 * c.scaleint;
-        recs[0].w = 1 * c.scaleint;
-        recs[0].h = 3 * c.scaleint;
-        recs[1].x = xx + 3 * c.scaleint;
-        recs[1].y = yy + 5 * c.scaleint;
-        recs[1].w = 1 * c.scaleint;
-        recs[1].h = 3 * c.scaleint;
-        recs[2].x = xx + 4 * c.scaleint;
-        recs[2].y = yy + 6 * c.scaleint;
-        recs[2].w = 1 * c.scaleint;
-        recs[2].h = 3 * c.scaleint;
-        recs[3].x = xx + 5 * c.scaleint;
-        recs[3].y = yy + 5 * c.scaleint;
-        recs[3].w = 1 * c.scaleint;
-        recs[3].h = 3 * c.scaleint;
-        recs[4].x = xx + 6 * c.scaleint;
-        recs[4].y = yy + 4 * c.scaleint;
-        recs[4].w = 1 * c.scaleint;
-        recs[4].h = 3 * c.scaleint;
-        recs[5].x = xx + 7 * c.scaleint;
-        recs[5].y = yy + 3 * c.scaleint;
-        recs[5].w = 1 * c.scaleint;
-        recs[5].h = 3 * c.scaleint;
-        recs[6].x = xx + 8 * c.scaleint;
-        recs[6].y = yy + 2 * c.scaleint;
-        recs[6].w = 1 * c.scaleint;
-        recs[6].h = 3 * c.scaleint;
-
-        if (c.enabled)
-        {
-            if (c.check == MAYBE)
-            {
-                c.dc.setForeground(c.shadowColor);
-            }
-            else
-            {
-                c.dc.setForeground(c.textColor);
-            }
-        }
-        else
-        {
-            c.dc.setForeground(c.shadowColor);
-        }
-        c.dc.fillRectangles(recs, 7);
-    }
-}
-
-void ThemeEngine::paintMenuSeparator(CMS_s c)
-{
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-
-    // !!! Change color !!!
-    c.dc.setForeground(c.borderColor);
-    c.dc.fillRectangle(1, 0, c.width, 1);
-}
-
-
-#define TAB_ORIENT_MASK    (TAB_TOP | TAB_LEFT | TAB_RIGHT | TAB_BOTTOM)
-#define TABBOOK_MASK       (TABBOOK_SIDEWAYS | TABBOOK_BOTTOMTABS)
-
-void ThemeEngine::paintTabItem(CTI_s c)
-{
-    FXint tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
-
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-
-    switch (c.options & TAB_ORIENT_MASK)
-    {
-    case TAB_LEFT:
-        c.dc.setForeground(c.hiliteColor);
-        c.dc.drawLine(2, 0, c.width - 1, 0);
-        c.dc.drawLine(0, 2, 1, 1);
-        c.dc.drawLine(0, c.height - 4, 0, 2);
-        c.dc.setForeground(c.shadowColor);
-        c.dc.fillRectangle(1, c.height - 3, 1, 1);
-        c.dc.fillRectangle(2, c.height - 2, c.width - 3, 1);
-        c.dc.setForeground(c.borderColor);
-        c.dc.drawLine(3, c.height - 1, c.width - 1, c.height - 1);
-        break;
-
-    case TAB_RIGHT:
-        c.dc.setForeground(c.hiliteColor);
-        c.dc.drawLine(0, 0, c.width - 3, 0);
-        c.dc.drawLine(c.width - 3, 0, c.width - 1, 3);
-        c.dc.setForeground(c.shadowColor);
-        c.dc.drawLine(c.width - 2, 2, c.width - 2, c.height - 2);
-        c.dc.drawLine(0, c.height - 2, c.width - 2, c.height - 2);
-        c.dc.setForeground(c.borderColor);
-        c.dc.drawLine(0, c.height - 1, c.width - 3, c.height - 1);
-        c.dc.drawLine(c.width - 1, 3, c.width - 1, c.height - 4);
-        c.dc.drawLine(c.width - 3, c.height - 1, c.width - 1, c.height - 4);
-        break;
-
-    case TAB_BOTTOM:
-        c.dc.setForeground(c.hiliteColor);
-        c.dc.drawLine(0, 0, 0, c.height - 4);
-        c.dc.drawLine(0, c.height - 4, 1, c.height - 2);
-        c.dc.setForeground(c.shadowColor);
-        c.dc.fillRectangle(2, c.height - 2, c.width - 4, 1);
-        c.dc.drawLine(c.width - 2, 0, c.width - 2, c.height - 3);
-        c.dc.fillRectangle(c.width - 2, 0, 2, 1);
-        c.dc.setForeground(c.borderColor);
-        c.dc.drawLine(3, c.height - 1, c.width - 4, c.height - 1);
-        c.dc.drawLine(c.width - 4, c.height - 1, c.width - 1, c.height - 4);
-        c.dc.fillRectangle(c.width - 1, 1, 1, c.height - 4);
-        break;
-
-    // !!! Change color and remove shadow !!!
-    case TAB_TOP:
-
-        // Don't display anything if label is empty
-        if (!c.label.empty())
-        {
-            c.dc.setForeground(c.borderColor);
-            c.dc.fillRectangle(0, 2, 1, c.height - 2);
-            c.dc.drawLine(0, 2, 2, 0);
-            c.dc.fillRectangle(2, 0, c.width - 5, 1);
-            c.dc.fillRectangle(c.width - 2, 2, 1, c.height - 1);
-            c.dc.fillRectangle(c.width - 3, 1, 1, 1);
-        }
-
-        break;
-    }
-    if (!c.label.empty())
-    {
-        tw = c.lw;
-        th = c.lh;
-    }
-    if (c.icon)
-    {
-        iw = c.icon->getWidth();
-        ih = c.icon->getHeight();
-    }
-    just_x(&c, tx, ix, tw, iw);
-    just_y(&c, ty, iy, th, ih);
-
-    if (c.icon)
-    {
-        if (c.enabled)
-        {
-            c.dc.drawIcon(c.icon, ix, iy);
-        }
-        else
-        {
-            c.dc.drawIconSunken(c.icon, ix, iy);
-        }
-    }
-    if (!c.label.empty())
-    {
-        c.dc.setFont(c.font);
-        if (c.enabled)
-        {
-            c.dc.setForeground(c.textColor);
-            drawLabel(c, tx, ty, tw, th);
-
-            if (c.focused)
-            {
-                c.dc.drawFocusRectangle(c.border + 1, c.border + 1, c.width - 2 * c.border - 2, c.height - 2 * c.border - 2);
-            }
-        }
-        else
-        {
-            c.dc.setForeground(c.hiliteColor);
-            drawLabel(c, tx + 1, ty + 1, tw, th);
-            c.dc.setForeground(c.shadowColor);
-            drawLabel(c, tx, ty, tw, th);
-        }
-    }
-}
-
-void ThemeEngine::paintToolBarGrip(CTBG_s c)
-{
-    FXint xx, yy, ww, hh;
-
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.border, c.border, c.width - (c.border << 1), c.height - (c.border << 1));
-    ww = c.width - c.padleft - c.padright - (c.border << 1);
-    hh = c.height - c.padtop - c.padbottom - (c.border << 1);
-    if (c.width > c.height)
-    {
-        xx = c.border + c.padleft;
-        if (c.options & TOOLBARGRIP_DOUBLE)
-        { // =
-            yy = c.border + c.padtop + hh / 2;
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.fillRectangle(xx, yy, 1, 2);
-            c.dc.fillRectangle(xx, yy + 4, 1, 2);
-            c.dc.fillRectangle(xx, yy, ww - 1, 1);
-            c.dc.fillRectangle(xx, yy + 4, ww - 1, 1);
-            c.dc.setForeground(c.shadowColor);
-            c.dc.fillRectangle(xx + ww - 1, yy, 1, 3);
-            c.dc.fillRectangle(xx + ww - 1, yy + 4, 1, 3);
-            c.dc.fillRectangle(xx, yy + 2, ww - 1, 1);
-            c.dc.fillRectangle(xx, yy + 6, ww - 1, 1);
-            if (c.active)
-            {
-                c.dc.setForeground(c.activeColor);
-                c.dc.fillRectangle(xx + 1, yy + 1, ww - 2, 1);
-                c.dc.fillRectangle(xx + 1, yy + 5, ww - 2, 1);
-            }
-        }
-        else
-        { // -
-            yy = c.border + c.padtop + hh / 2;
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.fillRectangle(xx, yy, 1, 2);
-            c.dc.fillRectangle(xx, yy, ww - 1, 1);
-            c.dc.setForeground(c.shadowColor);
-            c.dc.fillRectangle(xx + ww - 1, yy, 1, 3);
-            c.dc.fillRectangle(xx, yy + 2, ww - 1, 1);
-            if (c.active)
-            {
-                c.dc.setForeground(c.activeColor);
-                c.dc.fillRectangle(xx + 1, yy + 1, ww - 2, 1);
-            }
-        }
-    }
-    else
-    {
-        yy = c.border + c.padtop;
-        if (c.options & TOOLBARGRIP_DOUBLE)
-        { // ||
-            xx = c.border + c.padleft + ww / 2;
-
-            // !!! Change color and remove shadow !!!
-            c.dc.setForeground(c.borderColor);
-            c.dc.fillRectangle(xx, yy, 1, 1);
-            c.dc.fillRectangle(xx + 4, yy, 1, 1);
-            c.dc.fillRectangle(xx, yy, 1, hh - 1);
-            c.dc.fillRectangle(xx + 4, yy, 1, hh - 1);
-
-            if (c.active)
-            {
-                c.dc.setForeground(c.activeColor);
-                c.dc.fillRectangle(xx + 1, yy + 1, 1, hh - 2);
-                c.dc.fillRectangle(xx + 5, yy + 1, 1, hh - 2);
-            }
-        }
-        else
-        { // |
-            xx = c.border + c.padleft + ww / 2;
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.fillRectangle(xx, yy, 2, 1);
-            c.dc.fillRectangle(xx, yy, 1, hh - 1);
-            c.dc.setForeground(c.shadowColor);
-            c.dc.fillRectangle(xx, yy + hh - 1, 3, 1);
-            c.dc.fillRectangle(xx + 2, yy, 1, hh - 1);
-            if (c.active)
-            {
-                c.dc.setForeground(c.activeColor);
-                c.dc.fillRectangle(xx + 1, yy + 1, 1, hh - 2);
-            }
-        }
-    }
-    drawFrame(c, 0, 0, c.width, c.height);
-}
-
-void ThemeEngine::paintSeparator(CS_s c)
-{
-    FXint kk, ll;
-
-    // Draw background
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-
-    // Draw frame
-    drawFrame(c, 0, 0, c.width, c.height);
-
-    // !!! Hack here !!!
-    FXColor backcolor = c.backColor;
-    FXuint rk = FXREDVAL(backcolor);
-    FXuint gk = FXREDVAL(backcolor);
-    FXuint bk = FXREDVAL(backcolor);
-
-    FXuint r = FXREDVAL(c.borderColor);
-    FXuint g = FXGREENVAL(c.borderColor);
-    FXuint b = FXBLUEVAL(c.borderColor);
-
-    FXColor color;
-    if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-    {
-        color = FXRGB(FXMIN(1.1 * r, 255), FXMIN(1.1 * g, 255), FXMIN(1.1 * b, 255));
-    }
-    else
-    {
-        color = c.borderColor;
+  if(icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
     }
 
-    // Horizonal orientation
-    if ((c.height - c.padbottom - c.padtop) < (c.width - c.padleft - c.padright))
-    {
-        kk = (c.options & (SEPARATOR_GROOVE | SEPARATOR_RIDGE)) ? 2 : 1;
-        ll = c.border + c.padtop + (c.height - c.padbottom - c.padtop - (c.border << 1) - kk) / 2;
-        if (c.options & SEPARATOR_GROOVE)
-        {
-            // !!! Hack here !!!
-            c.dc.setForeground(color);
-            c.dc.fillRectangle(c.border + c.padleft, ll, c.width - c.padright - c.padleft - (c.border << 1), 1);
-        }
-        else if (c.options & SEPARATOR_RIDGE)
-        {
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.fillRectangle(c.border + c.padleft, ll, c.width - c.padright - c.padleft - (c.border << 1), 1);
-            c.dc.setForeground(c.shadowColor);
-            c.dc.fillRectangle(c.border + c.padleft, ll + 1, c.width - c.padright - c.padleft - (c.border << 1), 1);
-        }
-        else if (c.options & SEPARATOR_LINE)
-        {
-            c.dc.setForeground(c.borderColor);
-            c.dc.fillRectangle(c.border + c.padleft, ll, c.width - c.padright - c.padleft - (c.border << 1), 1);
-        }
-    }
-    // Vertical orientation
-    else
-    {
-        kk = (c.options & (SEPARATOR_GROOVE | SEPARATOR_RIDGE)) ? 2 : 1;
-        ll = c.border + c.padleft + (c.width - c.padleft - c.padright - (c.border << 1) - kk) / 2;
-        if (c.options & SEPARATOR_GROOVE)
-        {
-            // !!! Hack here !!!
-            c.dc.setForeground(color);
-            c.dc.fillRectangle(ll, c.padtop + c.border, 1, c.height - c.padtop - c.padbottom - (c.border << 1));
-        }
-        else if (c.options & SEPARATOR_RIDGE)
-        {
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.fillRectangle(ll, c.padtop + c.border, 1, c.height - c.padtop - c.padbottom - (c.border << 1));
-            c.dc.setForeground(c.shadowColor);
-            c.dc.fillRectangle(ll + 1, c.padtop + c.border, 1, c.height - c.padtop - c.padbottom - (c.border << 1));
-        }
-        else if (c.options & SEPARATOR_LINE)
-        {
-            c.dc.setForeground(c.borderColor);
-            c.dc.fillRectangle(ll, c.padtop + c.border, 1, c.height - c.padtop - c.padbottom - (c.border << 1));
-        }
-    }
-}
+  just_x(c,tx,ix,tw,iw);
+  just_y(c,ty,iy,th,ih);
 
-void ThemeEngine::paintMenuCommand(CMCo_s c)
-{
-    FXint xx, yy;
+  // Shift a bit when pressed
+  if(state && (options&(FRAME_RAISED|FRAME_SUNKEN))){ ++tx; ++ty; ++ix; ++iy; }
 
-    xx = LEADSPACE;
-
-    // Grayed out
-    if (!c.enabled)
-    {
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (c.icon)
-        {
-            c.dc.drawIconSunken(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
-        }
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-
-            // !!! Hack here !!!
-            FXColor backcolor = c.backColor;
-            FXuint rk = FXREDVAL(backcolor);
-            FXuint gk = FXREDVAL(backcolor);
-            FXuint bk = FXREDVAL(backcolor);
-
-            FXColor color;
-            if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-            {
-                color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * rk, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * gk, 255),
-                              FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * bk, 255));
-            }
-            else
-            {
-                color = backcolor;
-            }
-
-            c.dc.setForeground(color);
-            c.dc.drawText(xx + 1, yy + 1, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel) + 1, yy + 1, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
-    }
-    // Active
-    else if (c.active)
-    {
-        // !!! Hack here !!!
-        if (c.icon)
-        {
-            FXColor* tmpdata;
-            FXuint w = c.icon->getWidth();
-            FXuint h = c.icon->getHeight();
-
-            // Save original pixels
-            if (!FXMEMDUP(&tmpdata, c.icon->getData(), FXColor, w * h))
-            {
-                throw FXMemoryException(_("Unable to load image"));
-            }
-
-            // Blend to selection color
-            c.icon->blend(c.selbackColor);
-            c.icon->render();
-
-            // Restore original pixels
-            c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
-        }
-
-        c.dc.setForeground(c.selbackColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (c.icon)
-        {
-            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
-        }
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-            c.dc.setForeground(c.enabled ? c.seltextColor : c.shadowColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
-    }
-    // Normal
-    else
-    {
-        // !!! Hack here !!!
-        if (c.icon)
-        {
-            FXColor* tmpdata;
-            FXuint w = c.icon->getWidth();
-            FXuint h = c.icon->getHeight();
-
-            // Save original pixels
-            if (!FXMEMDUP(&tmpdata, c.icon->getData(), FXColor, w * h))
-            {
-                throw FXMemoryException(_("Unable to load image"));
-            }
-
-            // Blend to background color
-            c.icon->blend(c.backColor);
-            c.icon->render();
-
-            // Restore original pixels
-            c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
-        }
-
-        c.dc.setForeground(c.backColor);
-        c.dc.fillRectangle(0, 0, c.width, c.height);
-        if (c.icon)
-        {
-            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
-        }
-        if (!c.label.empty())
-        {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
-            c.dc.setFont(c.font);
-            c.dc.setForeground(c.textColor);
-            c.dc.drawText(xx, yy, c.label);
-            if (!c.accel.empty())
-            {
-                c.dc.drawText(c.width - TRAILSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
-            }
-            if (0 <= c.hotoff)
-            {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
-                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
-            }
-        }
-    }
-}
-
-void ThemeEngine::paintGroupBox(CGB_s c)
-{
-    FXint tw, th, yy, xx;
-
-    xx = 0;
-    yy = 0;
-
-    // Paint background
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-
-    // Draw label if there is one
-    if (!c.label.empty())
-    {
-        yy = 2 + c.font->getFontAscent() / 2;
+  // Draw enabled state
+  if(isEnabled()){
+    if(icon){
+      dc.drawIcon(icon,ix,iy);
+      }
+    if(!label.empty()){
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    if(hasFocus()){
+      dc.drawFocusRectangle(border+1,border+1,width-2*border-2,height-2*border-2);
+      }
     }
 
-    // We should really just draw what's exposed!
-    /*switch (c.options & FRAME_MASK)
-    {
-    case FRAME_LINE: drawBorderRectangle(c, 0, yy, c.width, c.height - yy); break;
-    case FRAME_SUNKEN: drawSunkenRectangle(c, 0, yy, c.width, c.height - yy); break;
-    case FRAME_RAISED: drawRaisedRectangle(c, 0, yy, c.width, c.height - yy); break;
-    case FRAME_GROOVE: drawGrooveRectangle(c, 0, yy, c.width, c.height - yy); break;
-    case FRAME_RIDGE: drawRidgeRectangle(c, 0, yy, c.width, c.height - yy); break;
-    case FRAME_SUNKEN | FRAME_THICK: drawDoubleSunkenRectangle(c, 0, yy, c.width, c.height - yy); break;
-    case FRAME_RAISED | FRAME_THICK: drawDoubleRaisedRectangle(c, 0, yy, c.width, c.height - yy); break;
-    }*/
-
-    // Draw label
-    if (!c.label.empty())
-    {
-        tw = c.font->getTextWidth(c.label);
-        th = c.font->getFontHeight() + 4;
-        if (c.options & GROUPBOX_TITLE_RIGHT)
-        {
-            xx = c.width - tw - 12;
-        }
-        else if (c.options & GROUPBOX_TITLE_CENTER)
-        {
-            xx = (c.width - tw) / 2 - 4;
-        }
-        else
-        {
-            xx = 4;
-        }
-        if (xx < 4)
-        {
-            xx = 4;
-        }
-        if (tw + 16 > c.width)
-        {
-            tw = c.width - 16;
-        }
-        if (0 < tw)
-        {
-            c.dc.setForeground(c.backColor);
-            c.dc.setFont(c.font);
-            c.dc.fillRectangle(xx, yy, tw + 8, 2);
-            c.dc.setClipRectangle(xx + 4, 0, tw, th);
-            if (c.enabled)
-            {
-                c.dc.setForeground(c.textColor);
-                c.dc.drawText(xx + 4, 2 + c.font->getFontAscent(), c.label);
-            }
-            else
-            {
-                // !!! Hack here !!!
-                FXColor backcolor = c.backColor;
-                FXuint rk = FXREDVAL(backcolor);
-                FXuint gk = FXREDVAL(backcolor);
-                FXuint bk = FXREDVAL(backcolor);
-
-                FXuint r = FXREDVAL(c.borderColor);
-                FXuint g = FXGREENVAL(c.borderColor);
-                FXuint b = FXBLUEVAL(c.borderColor);
-
-                FXColor color;
-                if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-                {
-                    color = FXRGB(FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * r, 255),
-                                  FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * g, 255),
-                                  FXMIN(DARK_DISABLED_TEXT_LIGHTNESS * b, 255));
-                }
-                else
-                {
-                    color = c.borderColor;
-                }
-
-                c.dc.setForeground(color);
-                c.dc.drawText(xx + 4, 2 + c.font->getFontAscent(), c.label);
-            }
-        }
+  // Draw grayed-out state
+  else{
+    if(icon){
+      dc.drawIconSunken(icon,ix,iy);
+      }
+    if(!label.empty()){
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
     }
-}
+  }
 
-void ThemeEngine::paintDragCorner(CDC_s c)
-{
+void ThemeEngine::paintToggleButton(CTB_s c){
+  FXint tw=0,th=0,iw=0,ih=0,tx,ty,ix,iy;
 
-    c.dc.setForeground(c.backColor);
-    c.dc.fillRectangle(c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
+  // Got a border at all?
+  if(options&(FRAME_RAISED|FRAME_SUNKEN)){
 
-    // !!! Hack here !!!
-    FXColor backcolor = c.backColor;
-    FXuint rk = FXREDVAL(backcolor);
-    FXuint gk = FXREDVAL(backcolor);
-    FXuint bk = FXREDVAL(backcolor);
+    // Toolbar style
+    if(options&TOGGLEBUTTON_TOOLBAR){
 
-    FXColor color;
-    if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-    {
-        color = FXRGB(FXMIN(1.5 * rk, 255), FXMIN(1.5 * gk, 255), FXMIN(1.5 * bk, 255));
-    }
-    else
-    {
-        color = FXRGB(0.5 * rk, 0.5 * gk, 0.5 * bk);
+      // Enabled and cursor inside and down
+      if(down || ((options&TOGGLEBUTTON_KEEPSTATE) && state)){
+        dc.setForeground(hiliteColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
+        }
+
+      // Enabled and cursor inside, and up
+      else if(isEnabled() && underCursor()){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
+        }
+
+      // Disabled or unchecked or not under cursor
+      else{
+        dc.setForeground(backColor);
+        dc.fillRectangle(0,0,width,height);
+        }
+      }
+
+    // Normal style
+    else{
+
+      // Draw sunken if pressed
+      if(down || ((options&TOGGLEBUTTON_KEEPSTATE) && state)){
+        dc.setForeground(hiliteColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
+        }
+
+      // Draw raised if not currently pressed down
+      else{
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
+        }
+
+      }
     }
 
-    c.dc.setForeground(color);
-    c.dc.drawLine(c.width - 2, c.height - 1, c.width, c.height - 3);
-    c.dc.drawLine(c.width - 8, c.height - 1, c.width, c.height - 9);
-    c.dc.drawLine(c.width - 14, c.height - 1, c.width, c.height - 15);
-}
-
-////////////////////
-
-void ThemeEngine::drawLabel(CL_s c, FXint tx, FXint ty, FXint tw, FXint th)
-{
-	FXint beg,end;
-	FXint xx,yy;
-	yy=ty+c.font->getFontAscent();
-	beg=0;
-	do{
-		end=beg;
-		while(end<c.label.length() && c.label[end]!='\n') end++;
-		if(c.options&JUSTIFY_LEFT) xx=tx;
-		else if(c.options&JUSTIFY_RIGHT) xx=tx+tw-c.font->getTextWidth(&c.label[beg],end-beg);
-		else xx=tx+(tw-c.font->getTextWidth(&c.label[beg],end-beg))/2;
-		c.dc.drawText(xx,yy,&c.label[beg],end-beg);
-		if(beg<=c.hotoff && c.hotoff<end){
-			c.dc.fillRectangle(xx+c.font->getTextWidth(&c.label[beg],c.hotoff-beg),yy+1,c.font->getTextWidth(&c.label[c.hotoff],wclen(&c.label[c.hotoff])),1);
-		}
-		yy+=c.font->getFontHeight();
-		beg=end+1;
-	}
-	while(end<c.label.length());
-}
-
-// Draw rectangle with gradient effect
-// Default is vertical gradient
-void ThemeEngine::drawGradientRectangle(CW_s c, FXColor upper, FXColor lower, FXint x, FXint y, FXint w, FXint h, FXbool vert)
-{
-    int rr, gg, bb, dr, dg, db, r1, g1, b1, r2, g2, b2, yl, yh, yy, dy, n, t, ww;
-    const int MAXSTEPS = 128;
-
-    if ((0 < w) && (0 < h))
-    {
-        // Horizontal gradient : exchange w and h
-        if (!vert)
-        {
-            ww = w;
-            w = h;
-            h = ww;
-        }
-
-        c.dc.setStipple(STIPPLE_NONE);
-        c.dc.setFillStyle(FILL_SOLID);
-
-        r1 = FXREDVAL(upper);
-        r2 = FXREDVAL(lower);
-        dr = r2 - r1;
-        g1 = FXGREENVAL(upper);
-        g2 = FXGREENVAL(lower);
-        dg = g2 - g1;
-        b1 = FXBLUEVAL(upper);
-        b2 = FXBLUEVAL(lower);
-        db = b2 - b1;
-
-        n = FXABS(dr);
-        if ((t = FXABS(dg)) > n)
-        {
-            n = t;
-        }
-        if ((t = FXABS(db)) > n)
-        {
-            n = t;
-        }
-        n++;
-        if (n > h)
-        {
-            n = h;
-        }
-        if (n > MAXSTEPS)
-        {
-            n = MAXSTEPS;
-        }
-        rr = (r1 << 16) + 32767;
-        gg = (g1 << 16) + 32767;
-        bb = (b1 << 16) + 32767;
-        yy = 32767;
-
-        // Channel deltas can be negative; multiplication keeps their fixed-point
-        // scaling defined for both lighter and darker gradients.
-        dr = (dr * 65536) / n;
-        dg = (dg * 65536) / n;
-        db = (db * 65536) / n;
-        dy = (h << 16) / n;
-
-        do
-        {
-            yl = yy >> 16;
-            yy += dy;
-            yh = yy >> 16;
-            c.dc.setForeground(FXRGB(rr >> 16, gg >> 16, bb >> 16));
-
-            // Vertical gradient
-            if (vert)
-            {
-                c.dc.fillRectangle(x, y + yl, w, yh - yl);
-            }
-            // Horizontal gradient
-            else
-            {
-                c.dc.fillRectangle(x + yl, y, yh - yl, w);
-            }
-
-            rr += dr;
-            gg += dg;
-            bb += db;
-        }
-        while (yh < h);
-    }
-}
-
-void ThemeEngine::drawBorderRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-	c.dc.setForeground(c.borderColor);
-	c.dc.drawRectangle(x,y,w-1,h-1);
-}
-
-
-void ThemeEngine::drawRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-	if(0<w && 0<h){
-		c.dc.setForeground(c.shadowColor);
-		c.dc.fillRectangle(x,y+h-1,w,1);
-		c.dc.fillRectangle(x+w-1,y,1,h);
-		c.dc.setForeground(c.hiliteColor);
-		c.dc.fillRectangle(x,y,w,1);
-		c.dc.fillRectangle(x,y,1,h);
-	}
-}
-
-
-void ThemeEngine::drawSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-	if(0<w && 0<h){
-		c.dc.setForeground(c.shadowColor);
-		c.dc.fillRectangle(x,y,w,1);
-		c.dc.fillRectangle(x,y,1,h);
-		c.dc.setForeground(c.hiliteColor);
-		c.dc.fillRectangle(x,y+h-1,w,1);
-		c.dc.fillRectangle(x+w-1,y,1,h);
-	}
-}
-
-
-void ThemeEngine::drawRidgeRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-	if(0<w && 0<h){
-		c.dc.setForeground(c.hiliteColor);
-		c.dc.fillRectangle(x,y,w,1);
-		c.dc.fillRectangle(x,y,1,h);
-		c.dc.setForeground(c.shadowColor);
-		c.dc.fillRectangle(x,y+h-1,w,1);
-		c.dc.fillRectangle(x+w-1,y,1,h);
-		if(1<w && 1<h){
-			c.dc.setForeground(c.hiliteColor);
-			c.dc.fillRectangle(x+1,y+h-2,w-2,1);
-			c.dc.fillRectangle(x+w-2,y+1,1,h-2);
-			c.dc.setForeground(c.shadowColor);
-			c.dc.fillRectangle(x+1,y+1,w-3,1);
-			c.dc.fillRectangle(x+1,y+1,1,h-3);
-		}
-	}
-}
-
-
-void ThemeEngine::drawGrooveRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-    static FXbool init = true;
-    static FXColor bordercolor, shadecolor, shadowcolor;
-
-    FXPoint bordershade[16] =
-    {
-        FXPoint(x, y + 1), FXPoint(x + 1, y), FXPoint(x + 1, y + 2), FXPoint(x + 2, y + 1),
-        FXPoint(x + w - 2, y), FXPoint(x + w - 1, y + 1), FXPoint(x + w - 3, y + 1),
-        FXPoint(x + w - 2, y + 2), FXPoint(x, y + h - 2), FXPoint(x + 1, y + h - 1),
-        FXPoint(x + 1, y + h - 3), FXPoint(x + 2, y + h - 2),
-        FXPoint(x + w - 1, y + h - 2), FXPoint(x + w - 2, y + h - 1),
-        FXPoint(x + w - 2, y + h - 3), FXPoint(x + w - 3, y + h - 2)
-    };
-    FXPoint bordercorners[4] =
-    {
-        FXPoint(x + 1, y + 1), FXPoint(x + 1, y + h - 2), FXPoint(x + w - 2, y + 1),
-        FXPoint(x + w - 2, y + h - 2)
-    };
-
-    if (init)
-    {
-        FXuint rk = FXREDVAL(c.backColor);
-        FXuint gk = FXGREENVAL(c.backColor);
-        FXuint bk = FXBLUEVAL(c.backColor);
-
-        bordercolor = c.borderColor;
-        FXuint rb = FXREDVAL(bordercolor);
-        FXuint gb = FXGREENVAL(bordercolor);
-        FXuint bb = FXBLUEVAL(bordercolor);
-
-        // Dark theme
-        if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-        {
-            shadecolor = FXRGB(FXMIN(1.1 * rk, 255), FXMIN(1.1 * gk, 255), FXMIN(1.1 * bk, 255));
-            shadowcolor = FXRGB(FXMIN(1.1 * rb, 255), FXMIN(1.1 * gb, 255), FXMIN(1.1 * bb, 255));
-        }
-        else // Light theme
-        {
-            shadecolor = FXRGB(0.9 * rk, 0.9 * gk, 0.9 * bk);
-            shadowcolor = FXRGB(0.9 * rb, 0.9 * gb, 0.9 * bb);
-        }
-
-        init = false;
+  // No borders
+  else{
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
     }
 
-    if ((0 < w) && (0 < h))
-    {
-        // Rectangle with rounded corners
-        // Draw the 4 edges
-        c.dc.setForeground(bordercolor);
-        c.dc.drawRectangle(x + w - 1, y + 2, 0, h - 5);   // right
-        c.dc.drawRectangle(x, y + 2, 0, h - 5);           // left
-        c.dc.drawRectangle(x + 2, y, w - 5, 0);           // up
-        c.dc.drawRectangle(x + 2, y + h - 1, w - 5, 0);   // down
-
-        // Draw the 4 rounded corners (with shade)
-        c.dc.setForeground(shadowcolor);
-        c.dc.drawPoints(bordercorners, 4);
-        c.dc.setForeground(shadecolor);
-        c.dc.drawPoints(bordershade, 16);
+  // Place text & icon
+  if(state && !altlabel.empty()){
+    tw=labelWidth(altlabel);
+    th=labelHeight(altlabel);
     }
-}
-
-
-void ThemeEngine::drawDoubleRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-    // !!! Hack here !!!
-    FXColor backcolor = c.backColor;
-    FXuint rk = FXREDVAL(backcolor);
-    FXuint gk = FXREDVAL(backcolor);
-    FXuint bk = FXREDVAL(backcolor);
-
-    // Dark theme
-    if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
-    {
-        if (0 < w && 0 < h)
-        {
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.fillRectangle(x, y + h - 1, w, 1);
-            c.dc.fillRectangle(x + w - 1, y, 1, h);
-            c.dc.setForeground(c.borderColor);
-            c.dc.fillRectangle(x, y, w - 1, 1);
-            c.dc.fillRectangle(x, y, 1, h - 1);
-            if (1 < w && 1 < h)
-            {
-                c.dc.setForeground(c.baseColor);
-                c.dc.fillRectangle(x + 1, y + 1, w - 2, 1);
-                c.dc.fillRectangle(x + 1, y + 1, 1, h - 2);
-                c.dc.setForeground(c.shadowColor);
-                c.dc.fillRectangle(x + 1, y + h - 2, w - 2, 1);
-                c.dc.fillRectangle(x + w - 2, y + 1, 1, h - 2);
-            }
-        }
+  else if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
     }
-    else // Light theme
-    {
-        if (0 < w && 0 < h)
-        {
-            c.dc.setForeground(c.borderColor);
-            c.dc.fillRectangle(x, y + h - 1, w, 1);
-            c.dc.fillRectangle(x + w - 1, y, 1, h);
-            c.dc.setForeground(c.hiliteColor);
-            c.dc.fillRectangle(x, y, w - 1, 1);
-            c.dc.fillRectangle(x, y, 1, h - 1);
-            if (1 < w && 1 < h)
-            {
-                c.dc.setForeground(c.baseColor);
-                c.dc.fillRectangle(x + 1, y + 1, w - 2, 1);
-                c.dc.fillRectangle(x + 1, y + 1, 1, h - 2);
-                c.dc.setForeground(c.shadowColor);
-                c.dc.fillRectangle(x + 1, y + h - 2, w - 2, 1);
-                c.dc.fillRectangle(x + w - 2, y + 1, 1, h - 2);
-            }
-        }
+  if(state && alticon){
+    iw=alticon->getWidth();
+    ih=alticon->getHeight();
     }
-}
-
-void ThemeEngine::drawDoubleSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-	if(0<w && 0<h){
-		c.dc.setForeground(c.hiliteColor);
-		c.dc.fillRectangle(x,y+h-1,w,1);
-		c.dc.fillRectangle(x+w-1,y,1,h);
-		c.dc.setForeground(c.shadowColor);
-		c.dc.fillRectangle(x,y,w-1,1);
-		c.dc.fillRectangle(x,y,1,h-1);
-		if(1<w && 1<h){
-			c.dc.setForeground(c.borderColor);
-			c.dc.fillRectangle(x+1,y+1,w-3,1);
-			c.dc.fillRectangle(x+1,y+1,1,h-3);
-			c.dc.setForeground(c.baseColor);
-			c.dc.fillRectangle(x+1,y+h-2,w-2,1);
-			c.dc.fillRectangle(x+w-2,y+1,1,h-2);
-		}
-	}
-}
-
-void ThemeEngine::drawFrame(CF_s c, FXint x, FXint y, FXint w, FXint h)
-{
-	switch(c.options&FRAME_MASK){
-	    case FRAME_LINE: drawBorderRectangle(c, x,y,w,h); break;
-	    case FRAME_SUNKEN: drawSunkenRectangle(c, x,y,w,h); break;
-	    case FRAME_RAISED: drawRaisedRectangle(c, x,y,w,h); break;
-	    case FRAME_GROOVE: drawGrooveRectangle(c, x,y,w,h); break;
-	    case FRAME_RIDGE: drawRidgeRectangle(c, x,y,w,h); break;
-	    case FRAME_SUNKEN|FRAME_THICK: drawDoubleSunkenRectangle(c, x,y,w,h); break;
-	    case FRAME_RAISED|FRAME_THICK: drawDoubleRaisedRectangle(c, x,y,w,h); break;
-    }
-}
-
-void ThemeEngine::drawProgressBarInterior(CPB_s c)
-{
-    static FXbool init = true;
-    static FXColor topcolor, bottomcolor, bordercolor;
-
-    FXPoint bordercorners[4] = { FXPoint(1, 1), FXPoint(1, c.height - 2), FXPoint(c.width - 2, 1),
-                                 FXPoint(c.width - 2, c.height - 2) };
-
-    // Init modern controls (here we don't use the macro)
-    if (init)
-    {
-        FXuint r = FXREDVAL(c.barColor);
-        FXuint g = FXGREENVAL(c.barColor);
-        FXuint b = FXBLUEVAL(c.barColor);
-
-        topcolor = FXRGB(FXMIN(1.2 * r, 255), FXMIN(1.2 * g, 255), FXMIN(1.2 * b, 255));
-        bottomcolor = FXRGB(0.9 * r, 0.9 * g, 0.9 * b);
-
-        r = FXREDVAL(c.baseColor);
-        g = FXGREENVAL(c.baseColor);
-        b = FXBLUEVAL(c.baseColor);
-
-        bordercolor = FXRGB(0.5 * r, 0.5 * g, 0.5 * b);
-
-        init = false;
+  else if(icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
     }
 
-    int percent, barlength, barfilled, tx, ty, tw, th, n, d;
-    char numtext[6];
+  just_x(c,tx,ix,tw,iw);
+  just_y(c,ty,iy,th,ih);
 
-    if (c.options & PROGRESSBAR_DIAL)
-    {
-        // If total is 0, it's 100%
-        barfilled = 23040;
-        percent = 100;
-        if (c.total != 0)
-        {
-            barfilled = (FXuint)(((double)c.progress * (double)23040) / (double)c.total);
-            percent = (FXuint)(((double)c.progress * 100.0) / (double)c.total);
-        }
+  // Shift a bit when pressed
+  if((down || ((options&TOGGLEBUTTON_KEEPSTATE) && state)) && (options&(FRAME_RAISED|FRAME_SUNKEN))){ ++tx; ++ty; ++ix; ++iy; }
 
-        tw = c.width - (c.border << 1) - c.padleft - c.padright;
-        th = c.height - (c.border << 1) - c.padtop - c.padbottom;
-        d = FXMIN(tw, th) - 1;
+  // Draw enabled state
+  if(isEnabled()){
+    if(state && alticon){
+      dc.drawIcon(alticon,ix,iy);
+      }
+    else if(icon){
+      dc.drawIcon(icon,ix,iy);
+      }
+    if(state && !altlabel.empty()){
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      drawLabelAlt(c,tx,ty,tw,th);
+      }
+    else if(!label.empty()){
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    if(hasFocus()){
+      dc.drawFocusRectangle(border+1,border+1,width-2*border-2,height-2*border-2);
+      }
+    }
 
-        tx = c.border + c.padleft + ((tw - d) / 2);
-        ty = c.border + c.padtop + ((th - d) / 2);
+  // Draw grayed-out state
+  else{
+    if(state && alticon){
+      dc.drawIconSunken(alticon,ix,iy);
+      }
+    else if(icon){
+      dc.drawIconSunken(icon,ix,iy);
+      }
+    if(state && !altlabel.empty()){
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      drawLabelAlt(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabelAlt(c,tx,ty,tw,th);
+      }
+    else if(!label.empty()){
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    }
+  }
 
-        if (barfilled != 23040)
-        {
-            c.dc.setForeground(c.barBGColor);
-            c.dc.fillArc(tx, ty, d, d, 5760, 23040 - barfilled);
-        }
-        if (barfilled != 0)
-        {
-            c.dc.setForeground(c.barColor);
-            c.dc.fillArc(tx, ty, d, d, 5760, -barfilled);
-        }
+void ThemeEngine::paintCheckButton(CCB_s c){
+  FXint tw=0,th=0,tx,ty,ix,iy;
 
-        // Draw outside circle
-        c.dc.setForeground(c.borderColor);
-        c.dc.drawArc(tx + 1, ty, d, d, 90 * 64, 45 * 64);
-        c.dc.drawArc(tx, ty + 1, d, d, 135 * 64, 45 * 64);
-        c.dc.setForeground(c.baseColor);
-        c.dc.drawArc(tx - 1, ty, d, d, 270 * 64, 45 * 64);
-        c.dc.drawArc(tx, ty - 1, d, d, 315 * 64, 45 * 64);
+  // Figure text size
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
+    }
 
-        c.dc.setForeground(c.shadowColor);
-        c.dc.drawArc(tx, ty, d, d, 45 * 64, 180 * 64);
-        c.dc.setForeground(c.hiliteColor);
-        c.dc.drawArc(tx, ty, d, d, 225 * 64, 180 * 64);
+  // Placement
+  just_x(c,tx,ix,tw,13);
+  just_y(c,ty,iy,th,13);
 
-        // Draw text
-        if (c.options & PROGRESSBAR_PERCENTAGE)
-        {
-            c.dc.setFont(c.font);
-            tw = c.font->getTextWidth("100%", 4);
-            if (tw > (10 * d) / 16)
-            {
-                return;
-            }
-            th = c.font->getFontHeight();
-            if (th > d / 2)
-            {
-                return;
-            }
-            snprintf(numtext, sizeof(numtext), "%d%%", percent);
-            n = strlen(numtext);
-            tw = c.font->getTextWidth(numtext, n);
-            //th = font->getFontHeight();
-            tx = tx + d / 2 - tw / 2;
-            ty = ty + d / 2 + c.font->getFontAscent() + 5;
-            //dc.setForeground(textNumColor);
-#ifdef HAVE_XFT_H
-            c.dc.setForeground(c.barBGColor); // Code for XFT until XFT can use BLT_SRC_XOR_DST
-            c.dc.drawText(tx - 1, ty, numtext, n);
-            c.dc.drawText(tx + 1, ty, numtext, n);
-            c.dc.drawText(tx, ty - 1, numtext, n);
-            c.dc.drawText(tx, ty + 1, numtext, n);
-            c.dc.setForeground(c.textNumColor);
-            c.dc.drawText(tx, ty, numtext, n);
+  // Widget background
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+
+  // Check background
+  if(check==MAYBE || !isEnabled())
+    dc.setForeground(baseColor);
+  else
+    dc.setForeground(boxColor);
+  dc.fillRectangle(ix+2,iy+2,9,9);
+
+  // Check border
+  if(options&CHECKBUTTON_PLUS){
+    dc.setForeground(textColor);
+    dc.drawRectangle(ix+2,iy+2,8,8);
+    }
+  else{
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(ix,iy,12,1);
+    dc.fillRectangle(ix,iy,1,12);
+    dc.setForeground(borderColor);
+    dc.fillRectangle(ix+1,iy+1,10,1);
+    dc.fillRectangle(ix+1,iy+1,1,10);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(ix,iy+12,13,1);
+    dc.fillRectangle(ix+12,iy,1,13);
+    dc.setForeground(baseColor);
+    dc.fillRectangle(ix+1,iy+11,11,1);
+    dc.fillRectangle(ix+11,iy+1,1,11);
+    }
+
+  // Check color
+  if(check==MAYBE || !isEnabled())
+    dc.setForeground(shadowColor);
+  else
+    dc.setForeground(checkColor);
+
+  // Show as +
+  if(options&CHECKBUTTON_PLUS){
+    if(check!=TRUE){
+      dc.fillRectangle(ix+6,iy+4,1,5);
+      }
+    dc.fillRectangle(ix+4,iy+6,5,1);
+    }
+
+  // Show as v
+  else{
+    if(check!=FALSE){
+      FXSegment seg[6];
+#ifndef WIN32
+      seg[0].x1=3+ix; seg[0].y1=5+iy; seg[0].x2=5+ix; seg[0].y2=7+iy;
+      seg[1].x1=3+ix; seg[1].y1=6+iy; seg[1].x2=5+ix; seg[1].y2=8+iy;
+      seg[2].x1=3+ix; seg[2].y1=7+iy; seg[2].x2=5+ix; seg[2].y2=9+iy;
+      seg[3].x1=5+ix; seg[3].y1=7+iy; seg[3].x2=9+ix; seg[3].y2=3+iy;
+      seg[4].x1=5+ix; seg[4].y1=8+iy; seg[4].x2=9+ix; seg[4].y2=4+iy;
+      seg[5].x1=5+ix; seg[5].y1=9+iy; seg[5].x2=9+ix; seg[5].y2=5+iy;
 #else
-            c.dc.setForeground(FXRGB(255, 255, 255)); // Original code
-            c.dc.setFunction(BLT_SRC_XOR_DST);
-            c.dc.drawText(tx, ty, numtext, n);
+      seg[0].x1=3+ix; seg[0].y1=5+iy; seg[0].x2=5+ix; seg[0].y2=7+iy;
+      seg[1].x1=3+ix; seg[1].y1=6+iy; seg[1].x2=5+ix; seg[1].y2=8+iy;
+      seg[2].x1=3+ix; seg[2].y1=7+iy; seg[2].x2=5+ix; seg[2].y2=9+iy;
+      seg[3].x1=5+ix; seg[3].y1=7+iy; seg[3].x2=10+ix; seg[3].y2=2+iy;
+      seg[4].x1=5+ix; seg[4].y1=8+iy; seg[4].x2=10+ix; seg[4].y2=3+iy;
+      seg[5].x1=5+ix; seg[5].y1=9+iy; seg[5].x2=10+ix; seg[5].y2=4+iy;
 #endif
-        }
+      dc.drawLineSegments(seg,6);
+      }
     }
-    // Vertical bar
-    else if (c.options & PROGRESSBAR_VERTICAL)
-    {
-        // If total is 0, it's 100%
-        barlength = c.height - c.border - c.border;
-        barfilled = barlength;
-        percent = 100;
 
-        if (c.total != 0)
-        {
-            barfilled = (FXuint)(((double)c.progress * (double)barlength) / (double)c.total);
-            percent = (FXuint)(((double)c.progress * 100.0) / (double)c.total);
+  // Text
+  if(!label.empty()){
+    dc.setFont(font);
+    if(isEnabled()){
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      if(hasFocus()){
+        dc.drawFocusRectangle(tx-1,ty-1,tw+2,th+2);
         }
-
-        // Draw completed bar
-        if (0 < barfilled)
-        {
-            c.dc.setForeground(c.barColor);
-            c.dc.fillRectangle(c.border, c.height - c.border - barfilled, c.width - (c.border << 1), barfilled);
-        }
-
-        // Draw uncompleted bar
-        if (barfilled < barlength)
-        {
-            c.dc.setForeground(c.barBGColor);
-            c.dc.fillRectangle(c.border, c.border, c.width - (c.border << 1), barlength - barfilled);
-        }
-
-        // Draw text
-        if (c.options & PROGRESSBAR_PERCENTAGE)
-        {
-            c.dc.setFont(c.font);
-            snprintf(numtext, sizeof(numtext), "%d%%", percent);
-            n = strlen(numtext);
-            tw = c.font->getTextWidth(numtext, n);
-            th = c.font->getFontHeight();
-            ty = (c.height - th) / 2 + c.font->getFontAscent();
-            tx = (c.width - tw) / 2;
-            if (c.height - c.border - barfilled > ty) // In upper side
-            {
-                c.dc.setForeground(c.textNumColor);
-                c.dc.setClipRectangle(c.border, c.border, c.width - (c.border << 1), c.height - (c.border << 1));
-                c.dc.drawText(tx, ty, numtext, n);
-            }
-            else if (ty - th > c.height - c.border - barfilled) // In lower side
-            {
-                c.dc.setForeground(c.textAltColor);
-                c.dc.setClipRectangle(c.border, c.border, c.width - (c.border << 1), c.height - (c.border << 1));
-                c.dc.drawText(tx, ty, numtext, n);
-            }
-            else                          // In between!
-            {
-                c.dc.setForeground(c.textAltColor);
-                c.dc.setClipRectangle(c.border, c.height - c.border - barfilled, c.width - (c.border << 1), barfilled);
-                c.dc.drawText(tx, ty, numtext, n);
-                c.dc.setForeground(c.textNumColor);
-                c.dc.setClipRectangle(c.border, c.border, c.width - (c.border << 1), barlength - barfilled);
-                c.dc.drawText(tx, ty, numtext, n);
-                c.dc.clearClipRectangle();
-            }
-        }
+      }
+    else{
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
     }
-    // Horizontal bar
+
+  // Frame
+  drawFrame(c,0,0,width,height);
+
+  }
+
+void ThemeEngine::paintRadioButton(CRB_s c){
+  FXint tw=0,th=0,tx,ty,ix,iy;
+  FXRectangle recs[6];
+
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
+    }
+
+  just_x(c,tx,ix,tw,13);
+  just_y(c,ty,iy,th,13);
+
+
+/*
+      012345678901
+
+   0      SSSS      0
+   1    SSBBBBSS    1
+   2   SBB    BBW   2
+   3   SB  BB  OW   3
+   4  SB  BBBB  OW  4
+   5  SB BBBBBB OW  5
+   6  SB BBBBBB OW  6
+   7  SB  BBBB  OW  7
+   8   SB  BB  OW   8
+   9   SBO    OOW   9
+   0    WWOOOOWW    0
+   1      WWWW      1
+
+      012345678901
+*/
+
+  // Inside
+  recs[0].x=ix+4; recs[0].y=iy+2; recs[0].w=4; recs[0].h=1;
+  recs[1].x=ix+3; recs[1].y=iy+3; recs[1].w=6; recs[1].h=1;
+  recs[2].x=ix+2; recs[2].y=iy+4; recs[2].w=8; recs[2].h=4;
+  recs[3].x=ix+3; recs[3].y=iy+8; recs[3].w=6; recs[3].h=1;
+  recs[4].x=ix+4; recs[4].y=iy+9; recs[4].w=4; recs[4].h=1;
+  if(!isEnabled())                   // fix by Daniel Gehriger (gehriger@linkcad.com)
+    dc.setForeground(baseColor);
+  else
+    dc.setForeground(diskColor);
+  dc.fillRectangles(recs,5);
+
+  // Top left outside
+  recs[0].x=ix+4; recs[0].y=iy+0; recs[0].w=4; recs[0].h=1;
+  recs[1].x=ix+2; recs[1].y=iy+1; recs[1].w=2; recs[1].h=1;
+  recs[2].x=ix+8; recs[2].y=iy+1; recs[2].w=2; recs[2].h=1;
+  recs[3].x=ix+1; recs[3].y=iy+2; recs[3].w=1; recs[3].h=2;
+  recs[4].x=ix+0; recs[4].y=iy+4; recs[4].w=1; recs[4].h=4;
+  recs[5].x=ix+1; recs[5].y=iy+8; recs[5].w=1; recs[5].h=2;
+  dc.setForeground(shadowColor);
+  dc.fillRectangles(recs,6);
+
+  // Top left inside
+  recs[0].x=ix+4; recs[0].y=iy+1; recs[0].w=4; recs[0].h=1;
+  recs[1].x=ix+2; recs[1].y=iy+2; recs[1].w=2; recs[1].h=1;
+  recs[2].x=ix+8; recs[2].y=iy+2; recs[2].w=2; recs[2].h=1;
+  recs[3].x=ix+2; recs[3].y=iy+3; recs[3].w=1; recs[3].h=1;
+  recs[4].x=ix+1; recs[4].y=iy+4; recs[4].w=1; recs[4].h=4;
+  recs[5].x=ix+2; recs[5].y=iy+8; recs[5].w=1; recs[5].h=2;
+  dc.setForeground(borderColor);
+  dc.fillRectangles(recs,6);
+
+  // Bottom right outside
+  recs[0].x=ix+10;recs[0].y=iy+2; recs[0].w=1; recs[0].h=2;
+  recs[1].x=ix+11;recs[1].y=iy+4; recs[1].w=1; recs[1].h=4;
+  recs[2].x=ix+10;recs[2].y=iy+8; recs[2].w=1; recs[2].h=2;
+  recs[3].x=ix+8; recs[3].y=iy+10;recs[3].w=2; recs[3].h=1;
+  recs[4].x=ix+2; recs[4].y=iy+10;recs[4].w=2; recs[4].h=1;
+  recs[5].x=ix+4; recs[5].y=iy+11;recs[5].w=4; recs[5].h=1;
+  dc.setForeground(hiliteColor);
+  dc.fillRectangles(recs,6);
+
+  // Bottom right inside
+  recs[0].x=ix+9; recs[0].y=iy+3; recs[0].w=1; recs[0].h=1;
+  recs[1].x=ix+10;recs[1].y=iy+4; recs[1].w=1; recs[1].h=4;
+  recs[2].x=ix+9; recs[2].y=iy+8; recs[2].w=1; recs[2].h=1;
+  recs[3].x=ix+8; recs[3].y=iy+9; recs[3].w=2; recs[3].h=1;
+  recs[4].x=ix+3; recs[4].y=iy+9; recs[4].w=1; recs[4].h=1;
+  recs[5].x=ix+4; recs[5].y=iy+10;recs[5].w=4; recs[5].h=1;
+  dc.setForeground(baseColor);
+  dc.fillRectangles(recs,6);
+
+  // Ball inside
+  if(check!=FALSE){
+    recs[0].x=ix+5; recs[0].y=iy+4; recs[0].w=2; recs[0].h=1;
+    recs[1].x=ix+4; recs[1].y=iy+5; recs[1].w=4; recs[1].h=2;
+    recs[2].x=ix+5; recs[2].y=iy+7; recs[2].w=2; recs[2].h=1;
+    if(isEnabled())
+      dc.setForeground(radioColor);
     else
+      dc.setForeground(shadowColor);
+    dc.fillRectangles(recs,3);
+    }
+
+  // Label
+  if(!label.empty()){
+    dc.setFont(font);
+    if(isEnabled()){
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      if(hasFocus()){
+        dc.drawFocusRectangle(tx-1,ty-1,tw+2,th+2);
+        }
+      }
+    else{
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    }
+  drawFrame(c,0,0,width,height);
+  }
+
+void ThemeEngine::paintMenuButton(CMB_s c){
+  FXint tw=0,th=0,iw=0,ih=0,tx,ty,ix,iy;
+  FXPoint points[3];
+
+  // Got a border at all?
+  if(options&(FRAME_RAISED|FRAME_SUNKEN)){
+
+    // Toolbar style
+    if(options&MENUBUTTON_TOOLBAR){
+
+      // Enabled and cursor inside, and not popped up
+      if(isEnabled() && underCursor() && !state){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
+        }
+
+      // Enabled and popped up
+      else if(isEnabled() && state){
+        dc.setForeground(hiliteColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
+        }
+
+      // Disabled or unchecked or not under cursor
+      else{
+        dc.setForeground(backColor);
+        dc.fillRectangle(0,0,width,height);
+        }
+      }
+
+    // Normal style
+    else{
+
+      // Draw in up state if disabled or up
+      if(!isEnabled() || !state){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
+        }
+
+      // Draw sunken if enabled and either checked or pressed
+      else{
+        dc.setForeground(hiliteColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
+        }
+      }
+    }
+
+  // No borders
+  else{
+    if(isEnabled() && state){
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(0,0,width,height);
+      }
+    else{
+      dc.setForeground(backColor);
+      dc.fillRectangle(0,0,width,height);
+      }
+    }
+
+  // Position text & icon
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
+    }
+
+  // Icon?
+  if(icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
+    }
+
+  // Arrows?
+  else if(!(options&MENUBUTTON_NOARROWS)){
+    if(options&MENUBUTTON_LEFT){
+      ih=MENUBUTTONARROW_WIDTH;
+      iw=MENUBUTTONARROW_HEIGHT;
+      }
+    else{
+      iw=MENUBUTTONARROW_WIDTH;
+      ih=MENUBUTTONARROW_HEIGHT;
+      }
+    }
+
+  // Keep some room for the arrow!
+  just_x(c,tx,ix,tw,iw);
+  just_y(c,ty,iy,th,ih);
+
+  // Move a bit when pressed
+  if(state){ ++tx; ++ty; ++ix; ++iy; }
+
+  // Draw icon
+  if(icon){
+    if(isEnabled())
+      dc.drawIcon(icon,ix,iy);
+    else
+      dc.drawIconSunken(icon,ix,iy);
+    }
+
+  // Draw arrows
+  else if(!(options&MENUBUTTON_NOARROWS)){
+
+    // Right arrow
+    if((options&MENUBUTTON_RIGHT)==MENUBUTTON_RIGHT){
+      if(isEnabled())
+        dc.setForeground(textColor);
+      else
+        dc.setForeground(shadowColor);
+      points[0].x=ix;
+      points[0].y=iy;
+      points[1].x=ix;
+      points[1].y=iy+MENUBUTTONARROW_WIDTH-1;
+      points[2].x=ix+MENUBUTTONARROW_HEIGHT;
+      points[2].y=(FXshort)(iy+(MENUBUTTONARROW_WIDTH>>1));
+      dc.fillPolygon(points,3);
+      }
+
+    // Left arrow
+    else if(options&MENUBUTTON_LEFT){
+      if(isEnabled())
+        dc.setForeground(textColor);
+      else
+        dc.setForeground(shadowColor);
+      points[0].x=ix+MENUBUTTONARROW_HEIGHT;
+      points[0].y=iy;
+      points[1].x=ix+MENUBUTTONARROW_HEIGHT;
+      points[1].y=iy+MENUBUTTONARROW_WIDTH-1;
+      points[2].x=ix;
+      points[2].y=(FXshort)(iy+(MENUBUTTONARROW_WIDTH>>1));
+      dc.fillPolygon(points,3);
+      }
+
+    // Up arrow
+    else if(options&MENUBUTTON_UP){
+      if(isEnabled())
+        dc.setForeground(textColor);
+      else
+        dc.setForeground(shadowColor);
+      points[0].x=(FXshort)(ix+(MENUBUTTONARROW_WIDTH>>1));
+      points[0].y=iy-1;
+      points[1].x=ix;
+      points[1].y=iy+MENUBUTTONARROW_HEIGHT;
+      points[2].x=ix+MENUBUTTONARROW_WIDTH;
+      points[2].y=iy+MENUBUTTONARROW_HEIGHT;
+      dc.fillPolygon(points,3);
+      }
+
+    // Down arrow
+    else{
+      if(isEnabled())
+        dc.setForeground(textColor);
+      else
+        dc.setForeground(shadowColor);
+      points[0].x=ix+1;
+      points[0].y=iy;
+      points[2].x=ix+MENUBUTTONARROW_WIDTH-1;
+      points[2].y=iy;
+      points[1].x=(FXshort)(ix+(MENUBUTTONARROW_WIDTH>>1));
+      points[1].y=iy+MENUBUTTONARROW_HEIGHT;
+      dc.fillPolygon(points,3);
+      }
+    }
+
+  // Draw text
+  if(!label.empty()){
+    dc.setFont(font);
+    if(isEnabled()){
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    else{
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    }
+
+  // Draw focus
+  if(hasFocus()){
+    if(isEnabled()){
+      dc.drawFocusRectangle(border+1,border+1,width-2*border-2,height-2*border-2);
+      }
+    }
+  }
+
+void ThemeEngine::paintTabItem(CTI_s c){
+  FXint tw=0,th=0,iw=0,ih=0,tx,ty,ix,iy;
+  dc.setForeground(backColor);
+//dc.setForeground(FXRGB(255,0,0));
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+  switch(options&TAB_ORIENT_MASK){
+    case TAB_LEFT:
+      dc.setForeground(hiliteColor);
+      dc.drawLine(2,0,width-1,0);
+      dc.drawLine(0,2,1,1);
+      dc.drawLine(0,height-4,0,2);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(1,height-3,1,1);
+      dc.fillRectangle(2,height-2,width-3,1);
+      dc.setForeground(borderColor);
+      dc.drawLine(3,height-1,width-1,height-1);
+      break;
+    case TAB_RIGHT:
+      dc.setForeground(hiliteColor);
+      dc.drawLine(0,0,width-3,0);
+      dc.drawLine(width-3,0,width-1,3);
+      dc.setForeground(shadowColor);
+      dc.drawLine(width-2,2,width-2,height-2);
+      dc.drawLine(0,height-2,width-2,height-2);
+      dc.setForeground(borderColor);
+      dc.drawLine(0,height-1,width-3,height-1);
+      dc.drawLine(width-1,3,width-1,height-4);
+      dc.drawLine(width-3,height-1,width-1,height-4);
+      break;
+    case TAB_BOTTOM:
+      dc.setForeground(hiliteColor);
+      dc.drawLine(0,0,0,height-4);
+      dc.drawLine(0,height-4,1,height-2);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(2,height-2,width-4,1);
+      dc.drawLine(width-2,0,width-2,height-3);
+      dc.fillRectangle(width-2,0,2,1);
+      dc.setForeground(borderColor);
+      dc.drawLine(3,height-1,width-4,height-1);
+      dc.drawLine(width-4,height-1,width-1,height-4);
+      dc.fillRectangle(width-1,1,1,height-4);
+      break;
+    case TAB_TOP:
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(0,2,1,height-2);
+      dc.drawLine(0,2,2,0);
+      dc.fillRectangle(2,0,width-4,1);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(width-2,1,1,height-1);
+      dc.setForeground(borderColor);
+      dc.drawLine(width-2,1,width-1,2);
+      dc.fillRectangle(width-1,2,1,height-3);
+      break;
+    }
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
+    }
+  if(icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
+    }
+  just_x(c,tx,ix,tw,iw);
+  just_y(c,ty,iy,th,ih);
+  if(icon){
+    if(isEnabled())
+      dc.drawIcon(icon,ix,iy);
+    else
+      dc.drawIconSunken(icon,ix,iy);
+    }
+  if(!label.empty()){
+    dc.setFont(font);
+    if(isEnabled()){
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      if(hasFocus()){
+        dc.drawFocusRectangle(border+1,border+1,width-2*border-2,height-2*border-2);
+        }
+      }
+    else{
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    }
+  }
+
+void ThemeEngine::paintToolBarGrip(CTBG_s c){
+  FXint xx,yy,ww,hh;
+  dc.setForeground(backColor);
+  dc.fillRectangle(border,border,width-(border<<1),height-(border<<1));
+  ww=width-padleft-padright-(border<<1);
+  hh=height-padtop-padbottom-(border<<1);
+  if(width>height){
+    xx=border+padleft;
+    if(options&TOOLBARGRIP_DOUBLE){     // =
+      yy=border+padtop+(hh-GRIP_DOUBLE)/2;
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(xx,yy,1,2);
+      dc.fillRectangle(xx,yy+4,1,2);
+      dc.fillRectangle(xx,yy,ww-1,1);
+      dc.fillRectangle(xx,yy+4,ww-1,1);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(xx+ww-1,yy,1,3);
+      dc.fillRectangle(xx+ww-1,yy+4,1,3);
+      dc.fillRectangle(xx,yy+2,ww-1,1);
+      dc.fillRectangle(xx,yy+6,ww-1,1);
+      if(flags&(FLAG_ACTIVE|FLAG_TRYDRAG|FLAG_DODRAG)){
+        dc.setForeground(activeColor);
+        dc.fillRectangle(xx+1,yy+1,ww-2,1);
+        dc.fillRectangle(xx+1,yy+5,ww-2,1);
+        }
+      }
+    else{                               // -
+      yy=border+padtop+(hh-GRIP_SINGLE)/2;
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(xx,yy,1,2);
+      dc.fillRectangle(xx,yy,ww-1,1);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(xx+ww-1,yy,1,3);
+      dc.fillRectangle(xx,yy+2,ww-1,1);
+      if(flags&(FLAG_ACTIVE|FLAG_TRYDRAG|FLAG_DODRAG)){
+        dc.setForeground(activeColor);
+        dc.fillRectangle(xx+1,yy+1,ww-2,1);
+        }
+      }
+    }
+  else{
+    yy=border+padtop;
+    if(options&TOOLBARGRIP_DOUBLE){     // ||
+      xx=border+padleft+(ww-GRIP_DOUBLE)/2;
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(xx,yy,2,1);
+      dc.fillRectangle(xx+4,yy,2,1);
+      dc.fillRectangle(xx,yy,1,hh-1);
+      dc.fillRectangle(xx+4,yy,1,hh-1);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(xx,yy+hh-1,3,1);
+      dc.fillRectangle(xx+4,yy+hh-1,3,1);
+      dc.fillRectangle(xx+2,yy,1,hh-1);
+      dc.fillRectangle(xx+6,yy,1,hh-1);
+      if(flags&(FLAG_ACTIVE|FLAG_TRYDRAG|FLAG_DODRAG)){
+        dc.setForeground(activeColor);
+        dc.fillRectangle(xx+1,yy+1,1,hh-2);
+        dc.fillRectangle(xx+5,yy+1,1,hh-2);
+        }
+      }
+    else{                               // |
+      xx=border+padleft+(ww-GRIP_SINGLE)/2;
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(xx,yy,2,1);
+      dc.fillRectangle(xx,yy,1,hh-1);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(xx,yy+hh-1,3,1);
+      dc.fillRectangle(xx+2,yy,1,hh-1);
+      if(flags&(FLAG_ACTIVE|FLAG_TRYDRAG|FLAG_DODRAG)){
+        dc.setForeground(activeColor);
+        dc.fillRectangle(xx+1,yy+1,1,hh-2);
+        }
+      }
+    }
+  drawFrame(c,0,0,width,height);
+  }
+
+void ThemeEngine::paintArrowButton(CAB_s c){
+  FXPoint    points[3];
+  FXint      xx,yy,ww,hh,q;
+
+
+  // With borders
+  if(options&(FRAME_RAISED|FRAME_SUNKEN)){
+
+    // Toolbar style
+    if(options&ARROW_TOOLBAR){
+
+      // Enabled and cursor inside, and up
+      if(isEnabled() && underCursor() && !state){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
+        }
+
+      // Enabled and cursor inside and down
+      else if(isEnabled() && state){
+        dc.setForeground(hiliteColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
+        }
+
+      // Disabled or unchecked or not under cursor
+      else{
+        dc.setForeground(backColor);
+        dc.fillRectangle(0,0,width,height);
+        }
+      }
+
+    // Normal style
+    else{
+
+      // Draw sunken if enabled and pressed
+      if(isEnabled() && state){
+        dc.setForeground(hiliteColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
+        }
+
+      // Draw in up state if disabled or up
+      else{
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
+        }
+      }
+    }
+
+  // No borders
+  else{
+    if(isEnabled() && state){
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(0,0,width,height);
+      }
+    else{
+      dc.setForeground(backColor);
+      dc.fillRectangle(0,0,width,height);
+      }
+    }
+
+  // Compute size of the arrows....
+  ww=width-padleft-padright-(border<<1);
+  hh=height-padtop-padbottom-(border<<1);
+  if(options&(ARROW_UP|ARROW_DOWN)){
+    q=ww|1; if(q>(hh<<1)) q=(hh<<1)-1;
+    ww=q; hh=q>>1;
+    }
+  else{
+    q=hh|1; if(q>(ww<<1)) q=(ww<<1)-1;
+    ww=q>>1; hh=q;
+    }
+
+  if(options&JUSTIFY_LEFT) xx=padleft+border;
+  else if(options&JUSTIFY_RIGHT) xx=width-ww-padright-border;
+  else xx=(width-ww)/2;
+
+  if(options&JUSTIFY_TOP) yy=padtop+border;
+  else if(options&JUSTIFY_BOTTOM) yy=height-hh-padbottom-border;
+  else yy=(height-hh)/2;
+
+  if(state){ ++xx; ++yy; }
+
+  if(isEnabled())
+    dc.setForeground(arrowColor);
+  else
+    dc.setForeground(shadowColor);
+
+  // NB Size of arrow should stretch
+  if(options&ARROW_UP){
+    points[0].x=xx+(ww>>1);
+    points[0].y=yy-1;
+    points[1].x=xx;
+    points[1].y=yy+hh;
+    points[2].x=xx+ww;
+    points[2].y=yy+hh;
+    dc.fillPolygon(points,3);
+    }
+  else if(options&ARROW_DOWN){
+    points[0].x=xx+1;
+    points[0].y=yy;
+    points[1].x=xx+ww-1;
+    points[1].y=yy;
+    points[2].x=xx+(ww>>1);
+    points[2].y=yy+hh;
+    dc.fillPolygon(points,3);
+    }
+  else if(options&ARROW_LEFT){
+    points[0].x=xx+ww;
+    points[0].y=yy;
+    points[1].x=xx+ww;
+    points[1].y=yy+hh-1;
+    points[2].x=xx;
+    points[2].y=yy+(hh>>1);
+    dc.fillPolygon(points,3);
+    }
+  else if(options&ARROW_RIGHT){
+    points[0].x=xx;
+    points[0].y=yy;
+    points[1].x=xx;
+    points[1].y=yy+hh-1;
+    points[2].x=xx+ww;
+    points[2].y=yy+(hh>>1);
+    dc.fillPolygon(points,3);
+    }
+  }
+
+void ThemeEngine::paintProgressBar(CPB_s c){
+  // Draw borders if any
+  drawFrame(c,0,0,width,height);
+
+  // Background
+  dc.setForeground(baseColor);
+  dc.fillRectangle(border,border,width-(border<<1),height-(border<<1));
+
+  // Interior
+  drawProgressBarInterior(c);
+  }
+
+void ThemeEngine::paintSeparator(CS_s c){
+  FXint kk,ll;
+
+  // Draw background
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+
+  // Draw frame
+  drawFrame(c,0,0,width,height);
+
+  // Horizonal orientation
+  if((height-padbottom-padtop) < (width-padleft-padright)){
+    kk=(options&(SEPARATOR_GROOVE|SEPARATOR_RIDGE)) ? 2 : 1;
+    ll=border+padtop+(height-padbottom-padtop-(border<<1)-kk)/2;
+    if(options&SEPARATOR_GROOVE){
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(border+padleft,ll,width-padright-padleft-(border<<1),1);
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(border+padleft,ll+1,width-padright-padleft-(border<<1),1);
+      }
+    else if(options&SEPARATOR_RIDGE){
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(border+padleft,ll,width-padright-padleft-(border<<1),1);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(border+padleft,ll+1,width-padright-padleft-(border<<1),1);
+      }
+    else if(options&SEPARATOR_LINE){
+      dc.setForeground(borderColor);
+      dc.fillRectangle(border+padleft,ll,width-padright-padleft-(border<<1),1);
+      }
+    }
+
+  // Vertical orientation
+  else{
+    kk=(options&(SEPARATOR_GROOVE|SEPARATOR_RIDGE)) ? 2 : 1;
+    ll=border+padleft+(width-padleft-padright-(border<<1)-kk)/2;
+    if(options&SEPARATOR_GROOVE){
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(ll,padtop+border,1,height-padtop-padbottom-(border<<1));
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(ll+1,padtop+border,1,height-padtop-padbottom-(border<<1));
+      }
+    else if(options&SEPARATOR_RIDGE){
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(ll,padtop+border,1,height-padtop-padbottom-(border<<1));
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(ll+1,padtop+border,1,height-padtop-padbottom-(border<<1));
+      }
+    else if(options&SEPARATOR_LINE){
+      dc.setForeground(borderColor);
+      dc.fillRectangle(ll,padtop+border,1,height-padtop-padbottom-(border<<1));
+      }
+    }
+  }
+
+void ThemeEngine::paintMenuCaption(CMC_s c){
+  FXint xx,yy;
+  dc.setForeground(backColor);
+  dc.fillRectangle(0,0,width,height);
+  xx=LEADSPACE;
+  if(icon){
+    dc.drawIcon(icon,3,(height-icon->getHeight())/2);
+    if(icon->getWidth()+5>xx) xx=icon->getWidth()+5;
+    }
+  if(!label.empty()){
+    dc.setFont(font);
+    dc.setForeground(textColor);
+    yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+    dc.drawText(xx,yy,label);
+    if(0<=hotoff){
+      dc.fillRectangle(xx+1+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+  }
+
+void ThemeEngine::paintMenuTitle(CMT_s c){
+  FXint xx,yy;
+  dc.setFont(font);
+  xx=6;
+  yy=0;
+  if(isEnabled()){
+    if(isActive()){
+      dc.setForeground(selbackColor);
+      dc.fillRectangle(1,1,width-2,height-2);
+      //drawSunkenRectangle(dc,0,0,width,height);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(0,0,width,1);
+      dc.fillRectangle(0,0,1,height);
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(0,height-1,width,1);
+      dc.fillRectangle(width-1,0,1,height);
+      xx++;
+      yy++;
+      }
+    else if(underCursor()){
+      dc.setForeground(backColor);
+      dc.fillRectangle(1,1,width-2,height-2);
+      //drawRaisedRectangle(dc,0,0,width,height);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(0,height-1,width,1);
+      dc.fillRectangle(width-1,0,1,height);
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(0,0,width,1);
+      dc.fillRectangle(0,0,1,height);
+      }
+    else{
+      dc.setForeground(backColor);
+      dc.fillRectangle(0,0,width,height);
+      }
+    if(icon){
+      dc.drawIcon(icon,xx,yy+(height-icon->getHeight())/2);
+      xx+=5+icon->getWidth();
+      }
+    if(!label.empty()){
+      yy+=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setForeground(isActive() ? seltextColor : textColor);
+      dc.drawText(xx,yy,label);
+      if(0<=hotoff){
+        dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+        }
+      }
+    }
+  else{
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(icon){
+      dc.drawIconSunken(icon,xx,yy+(height-icon->getHeight())/2);
+      xx+=5+icon->getWidth();
+      }
+    if(!label.empty()){
+      yy+=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setForeground(hiliteColor);
+      dc.drawText(xx+1,yy+1,label);
+      if(0<=hotoff){
+        dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+        }
+      dc.setForeground(shadowColor);
+      dc.drawText(xx,yy,label);
+      if(0<=hotoff){
+        dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+        }
+      }
+    }
+  }
+
+void ThemeEngine::paintMenuCommand(CMCo_s c){
+  FXint xx,yy;
+
+  xx=LEADSPACE;
+
+  // Grayed out
+  if(!isEnabled()){
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(icon){
+      dc.drawIconSunken(icon,3,(height-icon->getHeight())/2);
+      if(icon->getWidth()+5>xx) xx=icon->getWidth()+5;
+      }
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      dc.drawText(xx+1,yy+1,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel)+1,yy+1,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff)+1,yy+2,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      dc.setForeground(shadowColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Active
+  else if(isActive()){
+    dc.setForeground(selbackColor);
+    dc.fillRectangle(0,0,width,height);
+    if(icon){
+      dc.drawIcon(icon,3,(height-icon->getHeight())/2);
+      if(icon->getWidth()+5>xx) xx=icon->getWidth()+5;
+      }
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(isEnabled() ? seltextColor : shadowColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Normal
+  else{
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(icon){
+      dc.drawIcon(icon,3,(height-icon->getHeight())/2);
+      if(icon->getWidth()+5>xx) xx=icon->getWidth()+5;
+      }
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+  }
+
+void ThemeEngine::paintMenuRadio(CMR_s c){
+  FXint xx,yy;
+
+  xx=LEADSPACE;
+
+  // Grayed out
+  if(!isEnabled()){
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      dc.drawText(xx+1,yy+1,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel)+1,yy+1,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff)+1,yy+2,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      dc.setForeground(shadowColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Active
+  else if(isActive()){
+    dc.setForeground(selbackColor);
+    dc.fillRectangle(0,0,width,height);
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(isEnabled() ? seltextColor : shadowColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Normal
+  else{
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Draw the radio
+  xx=5;
+  yy=(height-9)/2;
+  if(!isEnabled())
+    dc.setForeground(backColor);
+  else
+    dc.setForeground(radioColor);
+  dc.fillArc(xx,yy,9,9,0,360*64);
+  dc.setForeground(shadowColor);
+  dc.drawArc(xx,yy,9,9,0,360*64);
+
+  // Draw the bullit
+  if(check!=FALSE){
+    FXRectangle recs[3];
+    recs[0].x=xx+4; recs[0].y=yy+3; recs[0].w=2; recs[0].h=1;
+    recs[1].x=xx+3; recs[1].y=yy+4; recs[1].w=4; recs[1].h=2;
+    recs[2].x=xx+4; recs[2].y=yy+6; recs[2].w=2; recs[2].h=1;
+    if(isEnabled()){
+      if(check==MAYBE)
+        dc.setForeground(shadowColor);
+      else
+        dc.setForeground(textColor);
+      }
+    else{
+      dc.setForeground(shadowColor);
+      }
+    dc.fillRectangles(recs,3);
+    }
+  }
+
+void ThemeEngine::paintMenuCheck(CMCh_s c){
+  FXint xx,yy;
+
+  xx=LEADSPACE;
+
+  // Grayed out
+  if(!isEnabled()){
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      dc.drawText(xx+1,yy+1,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel)+1,yy+1,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff)+1,yy+2,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      dc.setForeground(shadowColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Active
+  else if(isActive()){
+    dc.setForeground(selbackColor);
+    dc.fillRectangle(0,0,width,height);
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(isEnabled() ? seltextColor : shadowColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Normal
+  else{
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      dc.drawText(xx,yy,label);
+      if(!accel.empty()) dc.drawText(width-TRAILSPACE-font->getTextWidth(accel),yy,accel);
+      if(0<=hotoff) dc.fillRectangle(xx+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    }
+
+  // Draw the box
+  xx=5;
+  yy=(height-9)/2;
+  if(!isEnabled())
+    dc.setForeground(backColor);
+  else
+    dc.setForeground(boxColor);
+  dc.fillRectangle(xx+1,yy+1,8,8);
+  dc.setForeground(shadowColor);
+  dc.drawRectangle(xx,yy,9,9);
+
+  // Draw the check
+  if(check!=FALSE){
+    FXSegment seg[6];
+    seg[0].x1=2+xx; seg[0].y1=4+yy; seg[0].x2=4+xx; seg[0].y2=6+yy;
+    seg[1].x1=2+xx; seg[1].y1=5+yy; seg[1].x2=4+xx; seg[1].y2=7+yy;
+    seg[2].x1=2+xx; seg[2].y1=6+yy; seg[2].x2=4+xx; seg[2].y2=8+yy;
+    seg[3].x1=4+xx; seg[3].y1=6+yy; seg[3].x2=8+xx; seg[3].y2=2+yy;
+    seg[4].x1=4+xx; seg[4].y1=7+yy; seg[4].x2=8+xx; seg[4].y2=3+yy;
+    seg[5].x1=4+xx; seg[5].y1=8+yy; seg[5].x2=8+xx; seg[5].y2=4+yy;
+    if(isEnabled()){
+      if(check==MAYBE)
+        dc.setForeground(shadowColor);
+      else
+        dc.setForeground(textColor);
+      }
+    else{
+      dc.setForeground(shadowColor);
+      }
+    dc.drawLineSegments(seg,6);
+    }
+  }
+
+void ThemeEngine::paintMenuSeparator(CMS_s c){
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+  dc.setForeground(shadowColor);
+  //dc.drawLine(1,0,width-1,0);
+  dc.fillRectangle(1,0,width,1);
+  dc.setForeground(hiliteColor);
+  //dc.drawLine(1,1,width-1,1);
+  dc.fillRectangle(1,1,width,1);
+  }
+
+void ThemeEngine::paintMenuCascade(CMCa_s c){
+  FXint xx,yy;
+
+  xx=LEADSPACE;
+
+  // Grayed out
+  if(!isEnabled()){
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(icon){
+      dc.drawIconSunken(icon,3,(height-icon->getHeight())/2);
+      if(icon->getWidth()+5>xx) xx=icon->getWidth()+5;
+      }
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      dc.drawText(xx+1,yy+1,label);
+      dc.setForeground(shadowColor);
+      dc.drawText(xx,yy,label);
+      if(0<=hotoff){
+        dc.fillRectangle(xx+1+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+        }
+      }
+    yy=(height-8)/2;
+    dc.setForeground(shadowColor);
+    drawMenuCascadeTriangle(c,width-TRAILSPACE+4,yy,width-TRAILSPACE+4+6,yy+8);
+    }
+
+  // Active
+  else if(isActive()){
+    dc.setForeground(selbackColor);
+    dc.fillRectangle(0,0,width,height);
+    if(icon){
+      dc.drawIcon(icon,3,(height-icon->getHeight())/2);
+      if(icon->getWidth()+5>xx) xx=icon->getWidth()+5;
+      }
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(isEnabled() ? seltextColor : shadowColor);
+      dc.drawText(xx,yy,label);
+      if(0<=hotoff){
+        dc.fillRectangle(xx+1+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+        }
+      }
+    yy=(height-8)/2;
+    dc.setForeground(seltextColor);
+    drawMenuCascadeTriangle(c,width-TRAILSPACE+4,yy,width-TRAILSPACE+4+6,yy+8);
+    }
+
+  // Normal
+  else{
+    dc.setForeground(backColor);
+    dc.fillRectangle(0,0,width,height);
+    if(icon){
+      dc.drawIcon(icon,3,(height-icon->getHeight())/2);
+      if(icon->getWidth()+5>xx) xx=icon->getWidth()+5;
+      }
+    if(!label.empty()){
+      yy=font->getFontAscent()+(height-font->getFontHeight())/2;
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      dc.drawText(xx,yy,label);
+      if(0<=hotoff){
+        dc.fillRectangle(xx+1+font->getTextWidth(&label[0],hotoff),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+        }
+      }
+    yy=(height-8)/2;
+    dc.setForeground(textColor);
+    drawMenuCascadeTriangle(c,width-TRAILSPACE+4,yy,width-TRAILSPACE+4+6,yy+8);
+    }
+  }
+
+void ThemeEngine::paintPacker(CP_s c){
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+  drawFrame(c,0,0,width,height);
+  }
+
+void ThemeEngine::paintGroupBox(CGB_s c){
+  FXint tw,th,yy,xx;
+
+  xx=0;
+  yy=0;
+
+  // Paint background
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+
+  // Draw label if there is one
+  if(!label.empty()){
+    yy=2+font->getFontAscent()/2;
+    }
+
+  // We should really just draw what's exposed!
+  switch(options&FRAME_MASK) {
+    case FRAME_LINE: drawBorderRectangle(c,0,yy,width,height-yy); break;
+    case FRAME_SUNKEN: drawSunkenRectangle(c,0,yy,width,height-yy); break;
+    case FRAME_RAISED: drawRaisedRectangle(c,0,yy,width,height-yy); break;
+    case FRAME_GROOVE: drawGrooveRectangle(c,0,yy,width,height-yy); break;
+    case FRAME_RIDGE: drawRidgeRectangle(c,0,yy,width,height-yy); break;
+    case FRAME_SUNKEN|FRAME_THICK: drawDoubleSunkenRectangle(c,0,yy,width,height-yy); break;
+    case FRAME_RAISED|FRAME_THICK: drawDoubleRaisedRectangle(c,0,yy,width,height-yy); break;
+    }
+
+  // Draw label
+  if(!label.empty()){
+    tw=font->getTextWidth(label);
+    th=font->getFontHeight()+4;
+    if(options&GROUPBOX_TITLE_RIGHT) xx=width-tw-12;
+    else if(options&GROUPBOX_TITLE_CENTER) xx=(width-tw)/2-4;
+    else xx=4;
+    if(xx<4) xx=4;
+    if(tw+16>width) tw=width-16;
+    if(0<tw){
+      dc.setForeground(backColor);
+      dc.setFont(font);
+      dc.fillRectangle(xx,yy,tw+8,2);
+      dc.setClipRectangle(xx+4,0,tw,th);
+      if(isEnabled()){
+        dc.setForeground(textColor);
+        dc.drawText(xx+4,2+font->getFontAscent(),label);
+        }
+      else{
+        dc.setForeground(hiliteColor);
+        dc.drawText(xx+5,3+font->getFontAscent(),label);
+        dc.setForeground(shadowColor);
+        dc.drawText(xx+4,2+font->getFontAscent(),label);
+        }
+      }
+    }
+  }
+
+void ThemeEngine::paintScrollBar(CSB_s c){
+  int _total;
+  if(options&SCROLLBAR_HORIZONTAL){
+    _total=width-height-height;
+    if(thumbsize<_total){                                    // Scrollable
+      drawScrollBarButton(c,thumbpos,0,thumbsize,height,0);
+      dc.setStipple(STIPPLE_GRAY);
+      dc.setFillStyle(FILL_OPAQUESTIPPLED);
+      if(mode==MODE_PAGE_DEC){
+        dc.setForeground(backColor);
+        dc.setBackground(shadowColor);
+        }
+      else{
+        dc.setForeground(hiliteColor);
+        dc.setBackground(backColor);
+        }
+      dc.fillRectangle(height,0,thumbpos-height,height);
+      if(mode==MODE_PAGE_INC){
+        dc.setForeground(backColor);
+        dc.setBackground(shadowColor);
+        }
+      else{
+        dc.setForeground(hiliteColor);
+        dc.setBackground(backColor);
+        }
+      dc.fillRectangle(thumbpos+thumbsize,0,width-height-thumbpos-thumbsize,height);
+      }
+    else{                                                   // Non-scrollable
+      dc.setStipple(STIPPLE_GRAY);
+      dc.setFillStyle(FILL_OPAQUESTIPPLED);
+      dc.setForeground(hiliteColor);
+      dc.setBackground(backColor);
+      dc.fillRectangle(height,0,_total,height);
+      }
+    dc.setFillStyle(FILL_SOLID);
+    drawScrollBarButton(c,width-height,0,height,height,(mode==MODE_INC));
+    drawScrollBarRightArrow(c,width-height,0,height,height,(mode==MODE_INC));
+    drawScrollBarButton(c,0,0,height,height,(mode==MODE_DEC));
+    drawScrollBarLeftArrow(c,0,0,height,height,(mode==MODE_DEC));
+    }
+  else{
+    _total=height-width-width;
+    if(thumbsize<_total){                                    // Scrollable
+      drawScrollBarButton(c,0,thumbpos,width,thumbsize,0);
+      dc.setStipple(STIPPLE_GRAY);
+      dc.setFillStyle(FILL_OPAQUESTIPPLED);
+      if(mode==MODE_PAGE_DEC){
+        dc.setForeground(backColor);
+        dc.setBackground(shadowColor);
+        }
+      else{
+        dc.setForeground(hiliteColor);
+        dc.setBackground(backColor);
+        }
+      dc.fillRectangle(0,width,width,thumbpos-width);
+      if(mode==MODE_PAGE_INC){
+        dc.setForeground(backColor);
+        dc.setBackground(shadowColor);
+        }
+      else{
+        dc.setForeground(hiliteColor);
+        dc.setBackground(backColor);
+        }
+      dc.fillRectangle(0,thumbpos+thumbsize,width,height-width-thumbpos-thumbsize);
+      }
+    else{                                                   // Non-scrollable
+      dc.setStipple(STIPPLE_GRAY);
+      dc.setFillStyle(FILL_OPAQUESTIPPLED);
+      dc.setForeground(hiliteColor);
+      dc.setBackground(backColor);
+      dc.fillRectangle(0,width,width,_total);
+      }
+    dc.setFillStyle(FILL_SOLID);
+    drawScrollBarButton(c,0,height-width,width,width,(mode==MODE_INC));
+    drawScrollBarDownArrow(c,0,height-width,width,width,(mode==MODE_INC));
+    drawScrollBarButton(c,0,0,width,width,(mode==MODE_DEC));
+    drawScrollBarUpArrow(c,0,0,width,width,(mode==MODE_DEC));
+    }
+  }
+
+void ThemeEngine::paintDragCorner(CDC_s c){
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+  dc.setForeground(shadowColor);
+  dc.drawLine(width-2,height-1,width,height-3);
+  dc.drawLine(width-8,height-1,width,height-9);
+  dc.drawLine(width-14,height-1,width,height-15);
+  dc.setForeground(hiliteColor);
+  dc.drawLine(width-5,height-1,width,height-6);
+  dc.drawLine(width-11,height-1,width,height-12);
+  dc.drawLine(width-17,height-1,width,height-18);
+  }
+
+void ThemeEngine::paintTextField(CTF_s c){
+  // Draw frame
+  drawFrame(c,0,0,width,height);
+
+  // Gray background if disabled
+  if(isEnabled())
+    dc.setForeground(backColor);
+  else
+    dc.setForeground(baseColor);
+
+  // Draw background
+  dc.fillRectangle(border,border,width-(border<<1),height-(border<<1));
+
+  // Draw text, clipped against frame interior
+  dc.setClipRectangle(border,border,width-(border<<1),height-(border<<1));
+  drawTextRange(c,0,contents.length());
+
+  // Draw caret
+  if(flags&FLAG_CARET){
+    int xx=coord(c, cursor)-1;
+    dc.setForeground(cursorColor);
+    dc.fillRectangle(xx,padtop+border,1,height-padbottom-padtop-(border<<1));
+    dc.fillRectangle(xx-2,padtop+border,5,1);
+    dc.fillRectangle(xx-2,height-border-padbottom-1,5,1);
+    }
+  }
+
+void ThemeEngine::paintTreeItem(CTrI_s c)
+{
+    dc.setFont(font);
+    dc.setForeground(backColor);
+    dc.fillRectangle(0, c.yy, width, c.hh);
+
+    FXIcon* i = state & OPENED ? c.openIcon : c.closedIcon;
+    FXint iw=0, ih=0, tw, th;
+    FXint xh = c.xx - c.indent - SIDE_SPACING / 2;
+    FXint yh = c.yy + c.hh / 2;
+
+    dc.setForeground(c.lineColor);
+    dc.setBackground(backColor);
+    dc.setStipple(STIPPLE_GRAY,pos_x&1,pos_y&1);
+
+    if ((options&TREELIST_SHOWS_BOXES) && c.hasItems) {
+        dc.setForeground(c.lineColor);
+        dc.setBackground(backColor);
+        dc.setFillStyle(FILL_OPAQUESTIPPLED);
+        dc.fillRectangle(xh + 4, yh - HALFBOX_SIZE, (SIDE_SPACING/2) - 2, 1);
+        dc.setFillStyle(FILL_SOLID);
+        dc.drawRectangle(xh, yh - HALFBOX_SIZE, HALFBOX_SIZE + HALFBOX_SIZE,HALFBOX_SIZE+HALFBOX_SIZE);
+        dc.setForeground(textColor);
+        dc.fillRectangle(xh + 2, yh, HALFBOX_SIZE + HALFBOX_SIZE - 3, 1);
+        if(!(options&TREELIST_AUTOSELECT) && !c.expanded){
+            dc.fillRectangle(xh + 4, yh - HALFBOX_SIZE + 2, 1, HALFBOX_SIZE + HALFBOX_SIZE - 3);
+        }
+    }
+
+    // draw icon
+    c.xx += SIDE_SPACING / 2;
+    if (i)
     {
-        // If total is 0, it's 100%
-        barlength = c.width - c.border - c.border;
-        barfilled = barlength;
-        percent = 100;
-        if (c.total != 0)
-        {
-            barfilled = (FXuint)(((double)c.progress * (double)barlength) / (double)c.total);
-            percent = (FXuint)(((double)c.progress * 100.0) / (double)c.total);
+        iw=i->getWidth();
+        ih=i->getHeight();
+        dc.drawIcon(i, c.xx, c.yy + (c.hh - ih)/2);
+        c.xx += ICON_SPACING + iw;
+    }
+
+    // draw text
+    if (!label.empty())
+    {
+        tw = 4 + font->getTextWidth(label.text(),label.length());
+        th = 4 + font->getFontHeight();
+        c.yy += (c.hh - th) / 2;
+        if (c.selected) {
+            dc.setForeground(selbackColor);
+            dc.fillRectangle(c.xx,  c.yy, tw, th);
         }
 
-        // Draw uncompleted bar
-        if (barfilled < barlength)
-        {
-            // Ggradient with rounded corners
-            c.dc.setForeground(c.barBGColor);
-            c.dc.fillRectangle(c.border + barfilled + (c.border >> 1), c.border >> 1, barlength - barfilled, c.height - c.border);
+        if(c.iFocused){
+            dc.drawFocusRectangle(c.xx+1,c.yy+1,tw-2,th-2);
         }
 
-        // Draw completed bar
-        if (0 < barfilled)
-        {
-            // Gradient with rounded corners
-            drawGradientRectangle(c, topcolor, bottomcolor, c.border - 1, c.border - 1, barfilled + 2, c.height - c.border,
-                                  true);
-            c.dc.setForeground(bordercolor);
-            c.dc.fillRectangle(barfilled + 3, 2, 1, c.height - (c.border << 1));
-            c.dc.drawPoints(bordercorners, 4);
-
-            FXPoint barcorners[2] = { FXPoint(barfilled + 2, 1), FXPoint(barfilled + 2, c.height - c.border) };
-            c.dc.drawPoints(barcorners, 2);
+        if (!isEnabled()) {
+            dc.setForeground(makeShadowColor(backColor));
+        } else if (c.selected) {
+            dc.setForeground(seltextColor);
+        } else {
+            dc.setForeground(textColor);
         }
-        // Draw text
-        if (c.options & PROGRESSBAR_PERCENTAGE)
-        {
-            c.dc.setFont(c.font);
-            snprintf(numtext, sizeof(numtext), "%d%%", percent);
-            n = strlen(numtext);
-            tw = c.font->getTextWidth(numtext, n);
-            th = c.font->getFontHeight();
-            ty = (c.height - th) / 2 + c.font->getFontAscent();
-            tx = (c.width - tw) / 2;
-            if (c.border + barfilled <= tx) // In right side
-            {
-                c.dc.setForeground(c.textNumColor);
-                c.dc.setClipRectangle(c.border, c.border, c.width - (c.border << 1), c.height - (c.border << 1));
-                c.dc.drawText(tx, ty, numtext, n);
-            }
-            else if (tx + tw <= c.border + barfilled) // In left side
-            {
-                c.dc.setForeground(c.textAltColor);
-                c.dc.setClipRectangle(c.border, c.border, c.width - (c.border << 1), c.height - (c.border << 1));
-                c.dc.drawText(tx, ty, numtext, n);
-            }
-            else                    // In between!
-            {
-                c.dc.setForeground(c.textAltColor);
-                c.dc.setClipRectangle(c.border, c.border, barfilled, c.height);
-                c.dc.drawText(tx, ty, numtext, n);
-                c.dc.setForeground(c.textNumColor);
-                c.dc.setClipRectangle(c.border + barfilled, c.border, barlength - barfilled, c.height);
-                c.dc.drawText(tx, ty, numtext, n);
-                c.dc.clearClipRectangle();
-            }
-        }
+        dc.drawText(c.xx + 2, c.yy + font->getFontAscent() + 2, label);
     }
 }
 
-void ThemeEngine::just_x(CL_s* c, FXint& tx,FXint& ix,FXint tw,FXint iw){
+// draw functions
+
+void ThemeEngine::drawLabel(CL_s c, FXint tx, FXint ty, FXint tw, FXint th){
+  FXint beg,end;
+  FXint xx,yy;
+  yy=ty+font->getFontAscent();
+  beg=0;
+  do{
+    end=beg;
+    while(end<label.length() && label[end]!='\n') end++;
+    if(options&JUSTIFY_LEFT) xx=tx;
+    else if(options&JUSTIFY_RIGHT) xx=tx+tw-font->getTextWidth(&label[beg],end-beg);
+    else xx=tx+(tw-font->getTextWidth(&label[beg],end-beg))/2;
+    dc.drawText(xx,yy,&label[beg],end-beg);
+    if(beg<=hotoff && hotoff<end){
+      dc.fillRectangle(xx+font->getTextWidth(&label[beg],hotoff-beg),yy+1,font->getTextWidth(&label[hotoff],wclen(&label[hotoff])),1);
+      }
+    yy+=font->getFontHeight();
+    beg=end+1;
+    }
+  while(end<label.length());
+  }
+
+void ThemeEngine::drawLabelAlt(CTB_s c, FXint tx, FXint ty, FXint tw, FXint th){
+  FXint beg,end;
+  FXint xx,yy;
+  yy=ty+font->getFontAscent();
+  beg=0;
+  do{
+    end=beg;
+    while(end<altlabel.length() && altlabel[end]!='\n') end++;
+    if(options&JUSTIFY_LEFT) xx=tx;
+    else if(options&JUSTIFY_RIGHT) xx=tx+tw-font->getTextWidth(&altlabel[beg],end-beg);
+    else xx=tx+(tw-font->getTextWidth(&altlabel[beg],end-beg))/2;
+    dc.drawText(xx,yy,&altlabel[beg],end-beg);
+    if(beg<=althotoff && althotoff<end){
+      dc.fillRectangle(xx+font->getTextWidth(&altlabel[beg],althotoff-beg),yy+1,font->getTextWidth(&altlabel[althotoff],wclen(&altlabel[althotoff])),1);
+      }
+    yy+=font->getFontHeight();
+    beg=end+1;
+    }
+  while(end<altlabel.length());
+  }
+
+void ThemeEngine::drawBorderRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  dc.setForeground(borderColor);
+  dc.drawRectangle(x,y,w-1,h-1);
+  }
+
+void ThemeEngine::drawSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    }
+  }
+
+void ThemeEngine::drawRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    }
+  }
+
+void ThemeEngine::drawGrooveRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    if(1<w && 1<h){
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(x+1,y+1,w-3,1);
+      dc.fillRectangle(x+1,y+1,1,h-3);
+      }
+    }
+  }
+
+void ThemeEngine::drawRidgeRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    if(1<w && 1<h){
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(x+1,y+1,w-3,1);
+      dc.fillRectangle(x+1,y+1,1,h-3);
+      }
+    }
+  }
+
+void ThemeEngine::drawDoubleSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y,w-1,1);
+    dc.fillRectangle(x,y,1,h-1);
+    if(1<w && 1<h){
+      dc.setForeground(borderColor);
+      dc.fillRectangle(x+1,y+1,w-3,1);
+      dc.fillRectangle(x+1,y+1,1,h-3);
+      dc.setForeground(baseColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      }
+    }
+  }
+
+void ThemeEngine::drawDoubleRaisedRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(borderColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y,w-1,1);
+    dc.fillRectangle(x,y,1,h-1);
+    if(1<w && 1<h){
+      dc.setForeground(baseColor);
+      dc.fillRectangle(x+1,y+1,w-2,1);
+      dc.fillRectangle(x+1,y+1,1,h-2);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      }
+    }
+  }
+
+void ThemeEngine::drawFrame(CF_s c, FXint x, FXint y, FXint w, FXint h){
+  switch(options&FRAME_MASK){
+    case FRAME_LINE: drawBorderRectangle(c,x,y,w,h); break;
+    case FRAME_SUNKEN: drawSunkenRectangle(c,x,y,w,h); break;
+    case FRAME_RAISED: drawRaisedRectangle(c,x,y,w,h); break;
+    case FRAME_GROOVE: drawGrooveRectangle(c,x,y,w,h); break;
+    case FRAME_RIDGE: drawRidgeRectangle(c,x,y,w,h); break;
+    case FRAME_SUNKEN|FRAME_THICK: drawDoubleSunkenRectangle(c,x,y,w,h); break;
+    case FRAME_RAISED|FRAME_THICK: drawDoubleRaisedRectangle(c,x,y,w,h); break;
+    }
+  }
+
+void ThemeEngine::drawBorderRectangle(CP_s c,FXint x,FXint y,FXint w,FXint h){
+  dc.setForeground(borderColor);
+  dc.drawRectangle(x,y,w-1,h-1);
+  }
+
+
+void ThemeEngine::drawRaisedRectangle(CP_s c,FXint x,FXint y,FXint w,FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    }
+  }
+
+
+void ThemeEngine::drawSunkenRectangle(CP_s c,FXint x,FXint y,FXint w,FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    }
+  }
+
+
+void ThemeEngine::drawRidgeRectangle(CP_s c,FXint x,FXint y,FXint w,FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    if(1<w && 1<h){
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(x+1,y+1,w-3,1);
+      dc.fillRectangle(x+1,y+1,1,h-3);
+      }
+    }
+  }
+
+
+void ThemeEngine::drawGrooveRectangle(CP_s c,FXint x,FXint y,FXint w,FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y,w,1);
+    dc.fillRectangle(x,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    if(1<w && 1<h){
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      dc.setForeground(hiliteColor);
+      dc.fillRectangle(x+1,y+1,w-3,1);
+      dc.fillRectangle(x+1,y+1,1,h-3);
+      }
+    }
+  }
+
+
+void ThemeEngine::drawDoubleRaisedRectangle(CP_s c,FXint x,FXint y,FXint w,FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(borderColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y,w-1,1);
+    dc.fillRectangle(x,y,1,h-1);
+    if(1<w && 1<h){
+      dc.setForeground(baseColor);
+      dc.fillRectangle(x+1,y+1,w-2,1);
+      dc.fillRectangle(x+1,y+1,1,h-2);
+      dc.setForeground(shadowColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      }
+    }
+  }
+
+void ThemeEngine::drawDoubleSunkenRectangle(CP_s c,FXint x,FXint y,FXint w,FXint h){
+  if(0<w && 0<h){
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x,y,w-1,1);
+    dc.fillRectangle(x,y,1,h-1);
+    if(1<w && 1<h){
+      dc.setForeground(borderColor);
+      dc.fillRectangle(x+1,y+1,w-3,1);
+      dc.fillRectangle(x+1,y+1,1,h-3);
+      dc.setForeground(baseColor);
+      dc.fillRectangle(x+1,y+h-2,w-2,1);
+      dc.fillRectangle(x+w-2,y+1,1,h-2);
+      }
+    }
+  }
+
+void ThemeEngine::drawFrame(CP_s c, FXint x, FXint y, FXint w, FXint h){
+  switch(options&FRAME_MASK) {
+    case FRAME_LINE: drawBorderRectangle(c,x,y,w,h); break;
+    case FRAME_SUNKEN: drawSunkenRectangle(c,x,y,w,h); break;
+    case FRAME_RAISED: drawRaisedRectangle(c,x,y,w,h); break;
+    case FRAME_GROOVE: drawGrooveRectangle(c,x,y,w,h); break;
+    case FRAME_RIDGE: drawRidgeRectangle(c,x,y,w,h); break;
+    case FRAME_SUNKEN|FRAME_THICK: drawDoubleSunkenRectangle(c,x,y,w,h); break;
+    case FRAME_RAISED|FRAME_THICK: drawDoubleRaisedRectangle(c,x,y,w,h); break;
+    }
+  }
+
+void ThemeEngine::drawProgressBarInterior(CPB_s c){
+  FXint percent,barlength,barfilled,tx,ty,tw,th,n,d;
+  FXchar numtext[5];
+
+  if(options&PROGRESSBAR_DIAL){
+
+    // If total is 0, it's 100%
+    barfilled=23040;
+    percent=100;
+    if(total!=0){
+      barfilled=(FXuint) (((double)progress * (double)23040) / (double)total);
+      percent=(FXuint) (((double)progress * 100.0) / (double)total);
+      }
+
+    tw=width-(border<<1)-padleft-padright;
+    th=height-(border<<1)-padtop-padbottom;
+    d=FXMIN(tw,th)-1;
+
+    tx=border+padleft+((tw-d)/2);
+    ty=border+padtop+((th-d)/2);
+
+    if(barfilled!=23040){
+      dc.setForeground(barBGColor);
+      dc.fillArc(tx,ty,d,d,5760,23040-barfilled);
+      }
+    if(barfilled!=0){
+      dc.setForeground(barColor);
+      dc.fillArc(tx,ty,d,d,5760,-barfilled);
+      }
+
+    // Draw outside circle
+    dc.setForeground(borderColor);
+    dc.drawArc(tx+1,ty,d,d,90*64,45*64);
+    dc.drawArc(tx,ty+1,d,d,135*64,45*64);
+    dc.setForeground(baseColor);
+    dc.drawArc(tx-1,ty,d,d,270*64,45*64);
+    dc.drawArc(tx,ty-1,d,d,315*64,45*64);
+
+    dc.setForeground(shadowColor);
+    dc.drawArc(tx,ty,d,d,45*64,180*64);
+    dc.setForeground(hiliteColor);
+    dc.drawArc(tx,ty,d,d,225*64,180*64);
+
+    // Draw text
+    if(options&PROGRESSBAR_PERCENTAGE){
+      dc.setFont(font);
+      tw=font->getTextWidth("100%",4);
+      if(tw>(10*d)/16) return;
+      th=font->getFontHeight();
+      if(th>d/2) return;
+      sprintf(numtext,"%d%%",percent);
+      n=strlen(numtext);
+      tw=font->getTextWidth(numtext,n);
+      th=font->getFontHeight();
+      tx=tx+d/2-tw/2;
+      ty=ty+d/2+font->getFontAscent()+5;
+      //dc.setForeground(textNumColor);
+#ifdef HAVE_XFT_H
+      dc.setForeground(barBGColor);             // Code for XFT until XFT can use BLT_SRC_XOR_DST
+      dc.drawText(tx-1,ty,numtext,n);
+      dc.drawText(tx+1,ty,numtext,n);
+      dc.drawText(tx,ty-1,numtext,n);
+      dc.drawText(tx,ty+1,numtext,n);
+      dc.setForeground(textNumColor);
+      dc.drawText(tx,ty,numtext,n);
+#else
+      dc.setForeground(FXRGB(255,255,255));     // Original code
+      dc.setFunction(BLT_SRC_XOR_DST);
+      dc.drawText(tx,ty,numtext,n);
+#endif
+      }
+    }
+
+  // Vertical bar
+  else if(options&PROGRESSBAR_VERTICAL){
+
+    // If total is 0, it's 100%
+    barlength=height-border-border;
+    barfilled=barlength;
+    percent=100;
+    if(total!=0){
+      barfilled=(FXuint) (((double)progress * (double)barlength) / (double)total);
+      percent=(FXuint) (((double)progress * 100.0) / (double)total);
+      }
+
+    // Draw completed bar
+    if(0<barfilled){
+      dc.setForeground(barColor);
+      dc.fillRectangle(border,height-border-barfilled,width-(border<<1),barfilled);
+      }
+
+    // Draw uncompleted bar
+    if(barfilled<barlength){
+      dc.setForeground(barBGColor);
+      dc.fillRectangle(border,border,width-(border<<1),barlength-barfilled);
+      }
+
+    // Draw text
+    if(options&PROGRESSBAR_PERCENTAGE){
+      dc.setFont(font);
+      sprintf(numtext,"%d%%",percent);
+      n=strlen(numtext);
+      tw=font->getTextWidth(numtext,n);
+      th=font->getFontHeight();
+      ty=(height-th)/2+font->getFontAscent();
+      tx=(width-tw)/2;
+      if(height-border-barfilled>ty){           // In upper side
+        dc.setForeground(textNumColor);
+        dc.setClipRectangle(border,border,width-(border<<1),height-(border<<1));
+        dc.drawText(tx,ty,numtext,n);
+        }
+      else if(ty-th>height-border-barfilled){   // In lower side
+        dc.setForeground(textAltColor);
+        dc.setClipRectangle(border,border,width-(border<<1),height-(border<<1));
+        dc.drawText(tx,ty,numtext,n);
+        }
+      else{                                     // In between!
+        dc.setForeground(textAltColor);
+        dc.setClipRectangle(border,height-border-barfilled,width-(border<<1),barfilled);
+        dc.drawText(tx,ty,numtext,n);
+        dc.setForeground(textNumColor);
+        dc.setClipRectangle(border,border,width-(border<<1),barlength-barfilled);
+        dc.drawText(tx,ty,numtext,n);
+        dc.clearClipRectangle();
+        }
+      }
+    }
+
+  // Horizontal bar
+  else{
+
+    // If total is 0, it's 100%
+    barlength=width-border-border;
+    barfilled=barlength;
+    percent=100;
+    if(total!=0){
+      barfilled=(FXuint) (((double)progress * (double)barlength) / (double)total);
+      percent=(FXuint) (((double)progress * 100.0) / (double)total);
+      }
+
+    // Draw completed bar
+    if(0<barfilled){
+      dc.setForeground(barColor);
+      dc.fillRectangle(border,border,barfilled,height-(border<<1));
+      }
+
+    // Draw uncompleted bar
+    if(barfilled<barlength){
+      dc.setForeground(barBGColor);
+      dc.fillRectangle(border+barfilled,border,barlength-barfilled,height-(border<<1));
+      }
+
+    // Draw text
+    if(options&PROGRESSBAR_PERCENTAGE){
+      dc.setFont(font);
+      sprintf(numtext,"%d%%",percent);
+      n=strlen(numtext);
+      tw=font->getTextWidth(numtext,n);
+      th=font->getFontHeight();
+      ty=(height-th)/2+font->getFontAscent();
+      tx=(width-tw)/2;
+      if(border+barfilled<=tx){           // In right side
+        dc.setForeground(textNumColor);
+        dc.setClipRectangle(border,border,width-(border<<1),height-(border<<1));
+        dc.drawText(tx,ty,numtext,n);
+        }
+      else if(tx+tw<=border+barfilled){   // In left side
+        dc.setForeground(textAltColor);
+        dc.setClipRectangle(border,border,width-(border<<1),height-(border<<1));
+        dc.drawText(tx,ty,numtext,n);
+        }
+      else{                               // In between!
+        dc.setForeground(textAltColor);
+        dc.setClipRectangle(border,border,barfilled,height);
+        dc.drawText(tx,ty,numtext,n);
+        dc.setForeground(textNumColor);
+        dc.setClipRectangle(border+barfilled,border,barlength-barfilled,height);
+        dc.drawText(tx,ty,numtext,n);
+        dc.clearClipRectangle();
+        }
+      }
+    }
+  }
+
+void ThemeEngine::drawMenuCascadeTriangle(CMCa_s c,FXint l,FXint t,FXint,FXint b){
+  FXPoint points[3];
+  int m=(t+b)/2;
+  points[0].x=l;
+  points[0].y=t;
+  points[1].x=l;
+  points[1].y=b;
+  points[2].x=l+(b-t)/2;
+  points[2].y=m;
+  dc.fillPolygon(points,3);
+  }
+
+void ThemeEngine::drawTextFragment(CTF_s c,FXint x,FXint y,FXint fm,FXint to){
+  x+=font->getTextWidth(contents.text(),fm);
+  y+=font->getFontAscent();
+  dc.drawText(x,y,&contents[fm],to-fm);
+  }
+
+void ThemeEngine::drawPWDTextFragment(CTF_s c,FXint x,FXint y,FXint fm,FXint to){
+  FXint cw=font->getTextWidth("*",1);
+  FXint i;
+  y+=font->getFontAscent();
+  x+=cw*contents.index(fm);
+  for(i=fm; i<to; i=contents.inc(i),x+=cw){ dc.drawText(x,y,"*",1); }
+  }
+
+void ThemeEngine::drawTextRange(CTF_s c,FXint fm,FXint to){
+  FXint sx,ex,xx,yy,cw,hh,ww,si,ei,lx,rx,t;
+  FXint rr=width-border-padright;
+  FXint ll=border+padleft;
+  FXint mm=(ll+rr)/2;
+
+  if(to<=fm) return;
+
+  dc.setFont(font);
+
+  // Text color
+  dc.setForeground(textColor);
+
+  // Height
+  hh=font->getFontHeight();
+
+  // Text sticks to top of field
+  if(options&JUSTIFY_TOP){
+    yy=padtop+border;
+    }
+
+  // Text sticks to bottom of field
+  else if(options&JUSTIFY_BOTTOM){
+    yy=height-padbottom-border-hh;
+    }
+
+  // Text centered in y
+  else{
+    yy=border+padtop+(height-padbottom-padtop-(border<<1)-hh)/2;
+    }
+
+  if(anchor<cursor){si=anchor;ei=cursor;}else{si=cursor;ei=anchor;}
+
+  // Password mode
+  if(options&TEXTFIELD_PASSWD){
+    cw=font->getTextWidth("*",1);
+    ww=cw*contents.count();
+
+    // Text sticks to right of field
+    if(options&JUSTIFY_RIGHT){
+      xx=shift+rr-ww;
+      }
+
+    // Text sticks on left of field
+    else if(options&JUSTIFY_LEFT){
+      xx=shift+ll;
+      }
+
+    // Text centered in field
+    else{
+      xx=shift+mm-ww/2;
+      }
+
+    // Reduce to avoid drawing excessive amounts of text
+    lx=xx+cw*contents.index(fm);
+    rx=xx+cw*contents.index(to);
+    while(fm<to){
+      if(lx+cw>=0) break;
+      lx+=cw;
+      fm=contents.inc(fm);
+      }
+    while(fm<to){
+      if(rx-cw<width) break;
+      rx-=cw;
+      to=contents.dec(to);
+      }
+
+    // Adjust selected range
+    if(si<fm) si=fm;
+    if(ei>to) ei=to;
+
+    // Nothing selected
+    if(!hasSelection() || to<=si || ei<=fm){
+      drawPWDTextFragment(c,xx,yy,fm,to);
+      }
+
+    // Stuff selected
+    else{
+      if(fm<si){
+        drawPWDTextFragment(c,xx,yy,fm,si);
+        }
+      else{
+        si=fm;
+        }
+      if(ei<to){
+        drawPWDTextFragment(c,xx,yy,ei,to);
+        }
+      else{
+        ei=to;
+        }
+      if(si<ei){
+        sx=xx+cw*contents.index(si);
+        ex=xx+cw*contents.index(ei);
+        if(hasFocus()){
+          dc.setForeground(selbackColor);
+          dc.fillRectangle(sx,padtop+border,ex-sx,height-padtop-padbottom-(border<<1));
+          dc.setForeground(seltextColor);
+          drawPWDTextFragment(c,xx,yy,si,ei);
+          }
+        else{
+          dc.setForeground(baseColor);
+          dc.fillRectangle(sx,padtop+border,ex-sx,height-padtop-padbottom-(border<<1));
+          dc.setForeground(textColor);
+          drawPWDTextFragment(c,xx,yy,si,ei);
+          }
+        }
+      }
+    }
+
+  // Normal mode
+  else{
+    ww=font->getTextWidth(contents.text(),contents.length());
+
+    // Text sticks to right of field
+    if(options&JUSTIFY_RIGHT){
+      xx=shift+rr-ww;
+      }
+
+    // Text sticks on left of field
+    else if(options&JUSTIFY_LEFT){
+      xx=shift+ll;
+      }
+
+    // Text centered in field
+    else{
+      xx=shift+mm-ww/2;
+      }
+
+    // Reduce to avoid drawing excessive amounts of text
+    lx=xx+font->getTextWidth(&contents[0],fm);
+    rx=lx+font->getTextWidth(&contents[fm],to-fm);
+    while(fm<to){
+      t=contents.inc(fm);
+      cw=font->getTextWidth(&contents[fm],t-fm);
+      if(lx+cw>=0) break;
+      lx+=cw;
+      fm=t;
+      }
+    while(fm<to){
+      t=contents.dec(to);
+      cw=font->getTextWidth(&contents[t],to-t);
+      if(rx-cw<width) break;
+      rx-=cw;
+      to=t;
+      }
+
+    // Adjust selected range
+    if(si<fm) si=fm;
+    if(ei>to) ei=to;
+
+    // Nothing selected
+    if(!hasSelection() || to<=si || ei<=fm){
+      drawTextFragment(c,xx,yy,fm,to);
+      }
+
+    // Stuff selected
+    else{
+      if(fm<si){
+        drawTextFragment(c,xx,yy,fm,si);
+        }
+      else{
+        si=fm;
+        }
+      if(ei<to){
+        drawTextFragment(c,xx,yy,ei,to);
+        }
+      else{
+        ei=to;
+        }
+      if(si<ei){
+        sx=xx+font->getTextWidth(contents.text(),si);
+        ex=xx+font->getTextWidth(contents.text(),ei);
+        if(hasFocus()){
+          dc.setForeground(selbackColor);
+          dc.fillRectangle(sx,padtop+border,ex-sx,height-padtop-padbottom-(border<<1));
+          dc.setForeground(seltextColor);
+          drawTextFragment(c,xx,yy,si,ei);
+          }
+        else{
+          dc.setForeground(baseColor);
+          dc.fillRectangle(sx,padtop+border,ex-sx,height-padtop-padbottom-(border<<1));
+          dc.setForeground(textColor);
+          drawTextFragment(c,xx,yy,si,ei);
+          }
+        }
+      }
+    }
+  }
+
+void ThemeEngine::drawScrollBarButton(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool _down){
+  dc.setForeground(backColor);
+  dc.fillRectangle(x+2,y+2,w-4,h-4);
+  if(!_down){
+    dc.setForeground(backColor);
+    dc.fillRectangle(x,y,w-1,1);
+    dc.fillRectangle(x,y,1,h-1);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x+1,y+1,w-2,1);
+    dc.fillRectangle(x+1,y+1,1,h-2);
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x+1,y+h-2,w-2,1);
+    dc.fillRectangle(x+w-2,y+1,1,h-2);
+    dc.setForeground(borderColor);
+    dc.fillRectangle(x,y+h-1,w,1);
+    dc.fillRectangle(x+w-1,y,1,h);
+    }
+  else{
+    dc.setForeground(borderColor);
+    dc.fillRectangle(x,y,w-2,1);
+    dc.fillRectangle(x,y,1,h-2);
+    dc.setForeground(shadowColor);
+    dc.fillRectangle(x+1,y+1,w-3,1);
+    dc.fillRectangle(x+1,y+1,1,h-3);
+    dc.setForeground(hiliteColor);
+    dc.fillRectangle(x,y+h-1,w-1,1);
+    dc.fillRectangle(x+w-1,y+1,1,h-1);
+    dc.setForeground(backColor);
+    dc.fillRectangle(x+1,y+h-2,w-1,1);
+    dc.fillRectangle(x+w-2,y+2,1,h-2);
+    }
+  }
+
+void ThemeEngine::drawScrollBarLeftArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool _down){
+  FXPoint points[3];
+  FXint ah,ab;
+  ab=(h-7)|1;
+  ah=ab>>1;
+  x=x+((w-ah)>>1);
+  y=y+((h-ab)>>1);
+  if(_down){ ++x; ++y; }
+  points[0].x=x+ah;
+  points[0].y=y;
+  points[1].x=x+ah;
+  points[1].y=y+ab-1;
+  points[2].x=x;
+  points[2].y=y+(ab>>1);
+  dc.setForeground(arrowColor);
+  dc.fillPolygon(points,3);
+  }
+
+void ThemeEngine::drawScrollBarRightArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool _down){
+  FXPoint points[3];
+  FXint ah,ab;
+  ab=(h-7)|1;
+  ah=ab>>1;
+  x=x+((w-ah)>>1);
+  y=y+((h-ab)>>1);
+  if(_down){ ++x; ++y; }
+  points[0].x=x;
+  points[0].y=y;
+  points[1].x=x;
+  points[1].y=y+ab-1;
+  points[2].x=x+ah;
+  points[2].y=y+(ab>>1);
+  dc.setForeground(arrowColor);
+  dc.fillPolygon(points,3);
+  }
+
+void ThemeEngine::drawScrollBarUpArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool _down){
+  FXPoint points[3];
+  FXint ah,ab;
+  ab=(w-7)|1;
+  ah=ab>>1;
+  x=x+((w-ab)>>1);
+  y=y+((h-ah)>>1);
+  if(_down){ ++x; ++y; }
+  points[0].x=x+(ab>>1);
+  points[0].y=y-1;
+  points[1].x=x;
+  points[1].y=y+ah;
+  points[2].x=x+ab;
+  points[2].y=y+ah;
+  dc.setForeground(arrowColor);
+  dc.fillPolygon(points,3);
+  }
+
+void ThemeEngine::drawScrollBarDownArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool _down){
+  FXPoint points[3];
+  FXint ah,ab;
+  ab=(w-7)|1;
+  ah=ab>>1;
+  x=x+((w-ab)>>1);
+  y=y+((h-ah)>>1);
+  if(_down){ ++x; ++y; }
+  points[0].x=x+1;
+  points[0].y=y;
+  points[1].x=x+ab-1;
+  points[1].y=y;
+  points[2].x=x+(ab>>1);
+  points[2].y=y+ah;
+  dc.setForeground(arrowColor);
+  dc.fillPolygon(points,3);
+  }
+
+// Find coordinate from index
+FXint ThemeEngine::coord(CTF_s &c, FXint i) {
+  FXint rr=width-border-padright;
+  FXint ll=border+padleft;
+  FXint mm=(ll+rr)/2;
+  FXint pos;
+  FXASSERT(0<=i && i<=contents.length());
+  if(options&JUSTIFY_RIGHT){
+    if(options&TEXTFIELD_PASSWD){
+      pos=rr-font->getTextWidth("*",1)*(contents.count()-contents.index(i));
+      }
+    else{
+      pos=rr-font->getTextWidth(&contents[i],contents.length()-i);
+      }
+    }
+  else if(options&JUSTIFY_LEFT){
+    if(options&TEXTFIELD_PASSWD){
+      pos=ll+font->getTextWidth("*",1)*contents.index(i);
+      }
+    else{
+      pos=ll+font->getTextWidth(contents.text(),i);
+      }
+    }
+  else{
+    if(options&TEXTFIELD_PASSWD){
+      pos=mm+font->getTextWidth("*",1)*contents.index(i)-(font->getTextWidth("*",1)*contents.count())/2;
+      }
+    else{
+      pos=mm+font->getTextWidth(contents.text(),i)-font->getTextWidth(contents.text(),contents.length())/2;
+      }
+    }
+  return pos+shift;
+  }
+
+// Justify stuff in x-direction
+
+void ThemeEngine::just_x(CL_s &c, FXint& tx,FXint& ix,FXint tw,FXint iw){
   FXint s=0;
   if(iw && tw) s=4;
-  if((c->options&JUSTIFY_LEFT) && (c->options&JUSTIFY_RIGHT)){
-    if(c->options&ICON_BEFORE_TEXT){ ix=c->padleft+c->border; tx=c->width-c->padright-c->border-tw; }
-    else if(c->options&ICON_AFTER_TEXT){ tx=c->padleft+c->border; ix=c->width-c->padright-c->border-iw; }
-    else{ ix=c->border+c->padleft; tx=c->border+c->padleft; }
+  if((options&JUSTIFY_LEFT) && (options&JUSTIFY_RIGHT)){
+    if(options&ICON_BEFORE_TEXT){ ix=padleft+border; tx=width-padright-border-tw; }
+    else if(options&ICON_AFTER_TEXT){ tx=padleft+border; ix=width-padright-border-iw; }
+    else{ ix=border+padleft; tx=border+padleft; }
     }
-  else if(c->options&JUSTIFY_LEFT){
-    if(c->options&ICON_BEFORE_TEXT){ ix=c->padleft+c->border; tx=ix+iw+s; }
-    else if(c->options&ICON_AFTER_TEXT){ tx=c->padleft+c->border; ix=tx+tw+s; }
-    else{ ix=c->border+c->padleft; tx=c->border+c->padleft; }
+  else if(options&JUSTIFY_LEFT){
+    if(options&ICON_BEFORE_TEXT){ ix=padleft+border; tx=ix+iw+s; }
+    else if(options&ICON_AFTER_TEXT){ tx=padleft+border; ix=tx+tw+s; }
+    else{ ix=border+padleft; tx=border+padleft; }
     }
-  else if(c->options&JUSTIFY_RIGHT){
-    if(c->options&ICON_BEFORE_TEXT){ tx=c->width-c->padright-c->border-tw; ix=tx-iw-s; }
-    else if(c->options&ICON_AFTER_TEXT){ ix=c->width-c->padright-c->border-iw; tx=ix-tw-s; }
-    else{ ix=c->width-c->padright-c->border-iw; tx=c->width-c->padright-c->border-tw; }
-    }
-  else{
-    if(c->options&ICON_BEFORE_TEXT){ ix=c->border+c->padleft+(c->width-c->padleft-c->padright-(c->border<<1)-tw-iw-s)/2; tx=ix+iw+s; }
-    else if(c->options&ICON_AFTER_TEXT){ tx=c->border+c->padleft+(c->width-c->padleft-c->padright-(c->border<<1)-tw-iw-s)/2; ix=tx+tw+s; }
-    else{ ix=c->border+c->padleft+(c->width-c->padleft-c->padright-(c->border<<1)-iw)/2; tx=c->border+c->padleft+(c->width-c->padleft-c->padright-(c->border<<1)-tw)/2; }
-    }
-  }
-  
-void ThemeEngine::just_y(CL_s* c, FXint& ty,FXint& iy,FXint th,FXint ih){
-  if((c->options&JUSTIFY_TOP) && (c->options&JUSTIFY_BOTTOM)){
-    if(c->options&ICON_ABOVE_TEXT){ iy=c->padtop+c->border; ty=c->height-c->padbottom-c->border-th; }
-    else if(c->options&ICON_BELOW_TEXT){ ty=c->padtop+c->border; iy=c->height-c->padbottom-c->border-ih; }
-    else{ iy=c->border+c->padtop; ty=c->border+c->padtop; }
-    }
-  else if(c->options&JUSTIFY_TOP){
-    if(c->options&ICON_ABOVE_TEXT){ iy=c->padtop+c->border; ty=iy+ih; }
-    else if(c->options&ICON_BELOW_TEXT){ ty=c->padtop+c->border; iy=ty+th; }
-    else{ iy=c->border+c->padtop; ty=c->border+c->padtop; }
-    }
-  else if(c->options&JUSTIFY_BOTTOM){
-    if(c->options&ICON_ABOVE_TEXT){ ty=c->height-c->padbottom-c->border-th; iy=ty-ih; }
-    else if(c->options&ICON_BELOW_TEXT){ iy=c->height-c->padbottom-c->border-ih; ty=iy-th; }
-    else{ iy=c->height-c->padbottom-c->border-ih; ty=c->height-c->padbottom-c->border-th; }
+  else if(options&JUSTIFY_RIGHT){
+    if(options&ICON_BEFORE_TEXT){ tx=width-padright-border-tw; ix=tx-iw-s; }
+    else if(options&ICON_AFTER_TEXT){ ix=width-padright-border-iw; tx=ix-tw-s; }
+    else{ ix=width-padright-border-iw; tx=width-padright-border-tw; }
     }
   else{
-    if(c->options&ICON_ABOVE_TEXT){ iy=c->border+c->padtop+(c->height-c->padbottom-c->padtop-(c->border<<1)-th-ih)/2; ty=iy+ih; }
-    else if(c->options&ICON_BELOW_TEXT){ ty=c->border+c->padtop+(c->height-c->padbottom-c->padtop-(c->border<<1)-th-ih)/2; iy=ty+th; }
-    else{ iy=c->border+c->padtop+(c->height-c->padbottom-c->padtop-(c->border<<1)-ih)/2; ty=c->border+c->padtop+(c->height-c->padbottom-c->padtop-(c->border<<1)-th)/2; }
+    if(options&ICON_BEFORE_TEXT){ ix=border+padleft+(width-padleft-padright-(border<<1)-tw-iw-s)/2; tx=ix+iw+s; }
+    else if(options&ICON_AFTER_TEXT){ tx=border+padleft+(width-padleft-padright-(border<<1)-tw-iw-s)/2; ix=tx+tw+s; }
+    else{ ix=border+padleft+(width-padleft-padright-(border<<1)-iw)/2; tx=border+padleft+(width-padleft-padright-(border<<1)-tw)/2; }
     }
   }
-  
+
+
+// Justify stuff in y-direction
+void ThemeEngine::just_y(CL_s &c, FXint& ty,FXint& iy,FXint th,FXint ih){
+  if((options&JUSTIFY_TOP) && (options&JUSTIFY_BOTTOM)){
+    if(options&ICON_ABOVE_TEXT){ iy=padtop+border; ty=height-padbottom-border-th; }
+    else if(options&ICON_BELOW_TEXT){ ty=padtop+border; iy=height-padbottom-border-ih; }
+    else{ iy=border+padtop; ty=border+padtop; }
+    }
+  else if(options&JUSTIFY_TOP){
+    if(options&ICON_ABOVE_TEXT){ iy=padtop+border; ty=iy+ih; }
+    else if(options&ICON_BELOW_TEXT){ ty=padtop+border; iy=ty+th; }
+    else{ iy=border+padtop; ty=border+padtop; }
+    }
+  else if(options&JUSTIFY_BOTTOM){
+    if(options&ICON_ABOVE_TEXT){ ty=height-padbottom-border-th; iy=ty-ih; }
+    else if(options&ICON_BELOW_TEXT){ iy=height-padbottom-border-ih; ty=iy-th; }
+    else{ iy=height-padbottom-border-ih; ty=height-padbottom-border-th; }
+    }
+  else{
+    if(options&ICON_ABOVE_TEXT){ iy=border+padtop+(height-padbottom-padtop-(border<<1)-th-ih)/2; ty=iy+ih; }
+    else if(options&ICON_BELOW_TEXT){ ty=border+padtop+(height-padbottom-padtop-(border<<1)-th-ih)/2; iy=ty+th; }
+    else{ iy=border+padtop+(height-padbottom-padtop-(border<<1)-ih)/2; ty=border+padtop+(height-padbottom-padtop-(border<<1)-th)/2; }
+    }
+  }
