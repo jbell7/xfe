@@ -11,7 +11,7 @@
     FX##control::onPaint(FXObject*, FXSelector, void* ptr) \
     { \
         FXEvent* ev = (FXEvent*)ptr; \
-        FXDCWindow dc(this, ev); \
+        FXDCWindow dc((FXDrawable*)this, ev); \
         te.paint##control( { _TE_##control##_VARS } ); \
         return 1; \
     }
@@ -85,6 +85,17 @@ public:
                 struct CTI_s : CL_s { // tab item
                 };
                 virtual void paintTabItem(CTI_s);
+
+                #define _TE_Option_VARS { _TE_Label_VARS }, selbackColor, seltextColor
+                struct CO_s : CL_s {
+                    FXColor &selbackColor; FXColor &seltextColor;
+                };
+                virtual void paintOption(CO_s c);
+
+                #define _TE_OptionMenu_VARS { _TE_Label_VARS }
+                struct COM_s : CL_s {
+                };
+                virtual void paintOptionMenu(COM_s c);
                 
             #define _TE_TextField_VARS { _TE_Frame_VARS }, contents, delimiters, font, textColor, selbackColor, seltextColor, cursorColor, cursor, anchor, columns, shift, clipped
             struct CTF_s : CF_s {
@@ -105,11 +116,17 @@ public:
                     FXColor &activeColor;
                 };
                 virtual void paintToolBarGrip(CTBG_s c);
-                    
+                
             #define _TE_Header_VARS { _TE_Frame_VARS }, textColor, font, pos, active, activepos, activesize, offset
             struct CH_s : CF_s {
                 FXColor &textColor; FXFont* &font; FXint &pos; FXint &active; FXint &activepos; FXint &activesize; FXint &offset;
             };
+
+                #define _TE_HeaderItem_VARS { _TE_Header_VARS }, items[i]->label, items[i]->icon, items[i]->state, items[i]->isPressed(), x, y, w, h
+                struct CHI_s : CH_s {
+                    FXString label; FXIcon* icon; FXuint state; FXbool pressed; FXint x; FXint y; FXint w; FXint h;
+                };
+                virtual void paintHeaderItem(CHI_s c);
 
             #define _TE_ArrowButton_VARS { _TE_Frame_VARS }, arrowColor, arrowSize, state
             struct CAB_s : CF_s { // arrow button
@@ -128,6 +145,15 @@ public:
             struct CS_s : CF_s { // separator
             };
             virtual void paintSeparator(CS_s c);
+
+            #define _TE_Slider_VARS { _TE_Frame_VARS }, { range[0], range[1] }, pos, incr, delta, headpos, headsize, slotsize, slotColor, dragpoint
+            struct CSl_s : CF_s {
+                FXint range[2]; FXint &pos; FXint &incr; FXint &delta; FXint &headpos; FXint &headsize; FXint &slotsize; FXColor &slotColor; FXint &dragpoint;
+            };
+            virtual void paintSlider(CSl_s c);
+            void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h);
+            void drawHorzTicks(CSl_s c, FXint, FXint y, FXint, FXint);
+            void drawVertTicks(CSl_s c, FXint x, FXint, FXint, FXint);
             
         #define _TE_MenuCaption_VARS { _TE_Window_VARS }, label, icon, font, hotoff, textColor, selbackColor, seltextColor, hiliteColor, shadowColor
         struct CMC_s : CW_s { // menu caption
@@ -277,5 +303,23 @@ public:
         DRAGGABLE       = 64,       /// Draggable
         OPENICONOWNED   = 128,      /// Open icon owned by item
         CLOSEDICONOWNED = 256       /// Close icon owned by item
+    };
+
+    // copied from FXHeader.h
+    enum{
+        ARROW_NONE = 0,     /// No arrow
+        ARROW_UP   = 1,     /// Arrow pointing up
+        ARROW_DOWN = 2,     /// Arrow pointing down
+        PRESSED    = 4,     /// Pressed down
+        RIGHT      = 8,     /// Align on right
+        LEFT       = 16,    /// Align on left
+        CENTER_X   = 0,     /// Aling centered horizontally (default)
+        TOP        = 32,    /// Align on top
+        BOTTOM     = 64,    /// Align on bottom
+        CENTER_Y   = 0,     /// Aling centered vertically (default)
+        BEFORE     = 128,   /// Icon before the text
+        AFTER      = 256,   /// Icon after the text
+        ABOVE      = 512,   /// Icon above the text
+        BELOW      = 1024   /// Icon below the text
     };
 };

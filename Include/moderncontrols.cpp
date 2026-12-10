@@ -36,12 +36,15 @@ _TE_REDEF_PAINT(GroupBox)
 _TE_REDEF_PAINT(DragCorner)
 _TE_REDEF_PAINT(TextField)
 _TE_REDEF_PAINT(ScrollBar)
+_TE_REDEF_PAINT(Slider)
+_TE_REDEF_PAINT(Option)
+_TE_REDEF_PAINT(OptionMenu)
 
-// FXTreeList uses a private linked list FXTreeItem
+// FXTreeList uses a private linked list in FXTreeItem
 long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)
 {
     FXEvent* ev = (FXEvent*)ptr;
-    FXDCWindow dc(this,ev);
+    FXDCWindow dc((FXDrawable*)this,ev);
 
     FXTreeItem* item = firstitem;
     FXTreeItem* p;
@@ -101,15 +104,120 @@ long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)
 
         // Move on to the next item
         if(item->first && ((options&TREELIST_AUTOSELECT) || item->isExpanded())){
-            x+=(indent+h/2);
-            item=item->first;
+            x += (indent+h/2);
+            item = item->first;
             continue;
         }
         while(!item->next && item->parent){
-            item=item->parent;
-            x-=(indent+item->getHeight(this)/2);
+            item = item->parent;
+            x -= (indent+item->getHeight(this)/2);
         }
-        item=item->next;
+        item = item->next;
+    }
+    return 1;
+}
+
+// FXHeader uses a private linked list in FXHeaderItem
+long FXHeader::onPaint(FXObject*, FXSelector, void* ptr)
+{
+    FXEvent *ev = (FXEvent*)ptr;
+    FXDCWindow dc((FXDrawable*)this, ev);
+    FXint x,y,w,h,i,ilo,ihi;
+
+    // Set font
+    dc.setFont(font);
+
+    // Paint background
+    dc.setForeground(backColor);
+    dc.fillRectangle(ev->rect.x, ev->rect.y, ev->rect.w, ev->rect.h);
+
+    // Vertical
+    if(options&HEADER_VERTICAL){
+
+        // Determine affected items
+        ilo = getItemAt(ev->rect.y);
+        ihi = getItemAt(ev->rect.y+ev->rect.h);
+
+        // Fragment below first item
+        if (ilo < 0) {
+            y=pos;
+            if (0 < items.no()) {
+                y=pos+items[0]->getPos();
+            }
+            if (0 < y) {
+                if (options&FRAME_THICK)
+                    te.drawDoubleRaisedRectangle({ _TE_Frame_VARS },0,0,width,y);
+                else if (options&FRAME_RAISED)
+                    te.drawRaisedRectangle({ _TE_Frame_VARS },0,0,width,y);
+            }
+            ilo=0;
+        }
+
+        // Fragment above last item
+        if (ihi >= items.no()) {
+            y=pos;
+            if (0 < items.no()) {
+                y=pos+items[items.no()-1]->getPos()+items[items.no()-1]->getSize();
+            }
+            if (y < height) {
+                if (options&FRAME_THICK)
+                    te.drawDoubleRaisedRectangle({ _TE_Frame_VARS },x,y,width,height-y);
+                else if (options&FRAME_RAISED)
+                    te.drawRaisedRectangle({ _TE_Frame_VARS },x,y,width,height-y);
+            }
+            ihi=items.no()-1;
+        }
+
+        // Draw only affected items
+        x = 0, w = width;
+        for (i=ilo; i<=ihi; i++) {
+            y=pos+items[i]->getPos();
+            h=items[i]->getSize();
+            te.paintHeaderItem({ _TE_HeaderItem_VARS });
+        }
+    } else { // Horizontal
+
+        // Determine affected items
+        ilo = getItemAt(ev->rect.x);
+        ihi = getItemAt(ev->rect.x+ev->rect.w);
+
+        // Fragment below first item
+        if (ilo < 0) {
+            x=pos;
+            if (0 < items.no()) {
+                x=pos+items[0]->getPos();
+            }
+            if (0 < x) {
+                if (options&FRAME_THICK)
+                    te.drawDoubleRaisedRectangle({ _TE_Frame_VARS },0,0,x,height);
+                else if (options&FRAME_RAISED)
+                    te.drawRaisedRectangle({ _TE_Frame_VARS },0,0,x,height);
+            }
+            ilo=0;
+        }
+
+        // Fragment above last item
+        if (ihi >= items.no()) {
+            x=pos;
+            if (0 < items.no()) {
+                x=pos+items[items.no()-1]->getPos()+items[items.no()-1]->getSize();
+            }
+            if (x < width) {
+                if (options&FRAME_THICK)
+                    te.drawDoubleRaisedRectangle({ _TE_Frame_VARS },x,y,width-x,height);
+                else if (options&FRAME_RAISED)
+                    te.drawRaisedRectangle({ _TE_Frame_VARS },x,y,width-x,height);
+            }
+            ihi=items.no()-1;
+        }
+
+        // Draw only the affected items
+        y = 0, h = height;
+        for (i=ilo; i<=ihi; i++) {
+            x=pos+items[i]->getPos();
+            w=items[i]->getSize();
+            te.paintHeaderItem({ _TE_HeaderItem_VARS });
+        }
     }
     return 1;
 }

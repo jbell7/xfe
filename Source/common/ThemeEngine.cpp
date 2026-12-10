@@ -19,6 +19,11 @@
 #define LEADSPACE   22
 #define TRAILSPACE  16
 
+#define TICKSIZE 4
+
+#define MENUGLYPH_WIDTH  10
+#define MENUGLYPH_HEIGHT 5
+
 #define dc c.dc
 #define ev c.ev
 #define font c.font
@@ -81,6 +86,14 @@
 #define underCursor() c.underCursor
 #define labelWidth(_) c.lw
 #define labelHeight(_) c.lh
+#define headsize c.headsize
+#define range c.range
+#define _pos c.pos
+#define headpos c.headpos
+#define slotColor c.slotColor
+#define slotsize c.slotsize
+#define delta c.delta
+#define incr c.incr
 
 void ThemeEngine::paintWindow(CW_s c){
   dc.setForeground(backColor);
@@ -1835,6 +1848,318 @@ void ThemeEngine::paintTreeItem(CTrI_s c)
     }
 }
 
+void ThemeEngine::paintHeaderItem(CHI_s c)
+{
+  FXint tx,ty,tw,th,ix,iy,iw,ih,s,ml,mr,mt,mb,beg,end,t,xx,yy,aa,ax,ay;
+
+  tw = th = iw = ih = beg = s = 0;
+  ml = padleft + border;
+  mr = padright + border;
+  mt = padtop + border;
+  mb = padbottom + border;
+
+  if (c.pressed) {
+      if (options&FRAME_THICK)
+          drawDoubleSunkenRectangle(c, c.x, c.y, c.w, c.h);
+      else if (options&FRAME_RAISED)
+          drawSunkenRectangle(c, c.x, c.y, c.w, c.h);
+  } else {
+      if (options&FRAME_THICK)
+          drawDoubleRaisedRectangle(c, c.x, c.y, c.w, c.h);
+      else if (options&FRAME_RAISED)
+          drawRaisedRectangle(c, c.x, c.y, c.w, c.h);
+  }
+
+  // Shrink by margins
+  c.x += ml; c.w -= ml+mr;
+  c.y += mt; c.h -= mt+mb;
+
+  // Initial clip rectangle
+  dc.setClipRectangle(c.x, c.y, c.w, c.h);
+
+  // Text width and height
+  do {
+    end=beg;
+    while (end < label.length() && label[end]!='\n')
+      end++;
+
+    if ((t=font->getTextWidth(&label[beg],end-beg)) > tw)
+      tw = t;
+
+    th += font->getFontHeight();
+    beg = end+1;
+  } while (end<label.length());
+
+  // Icon size
+  if (icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
+  }
+
+  // Icon-text spacing
+  if (iw && tw)
+    s = ICON_SPACING;
+
+  // Draw arrows
+  if (state&(ARROW_UP|ARROW_DOWN)) {
+    aa = (font->getFontHeight()-5) | 1;
+    ay = c.y + (c.h - aa) / 2;
+    ax = c.x + c.w - aa - 2;
+    if (state&ARROW_UP) {
+      dc.setForeground(hiliteColor);
+      dc.drawLine(ax+aa/2,ay,ax+aa-1,ay+aa);
+      dc.drawLine(ax,ay+aa,ax+aa,ay+aa);
+      dc.setForeground(shadowColor);
+      dc.drawLine(ax+aa/2,ay,ax,ay+aa);
+    } else {
+      dc.setForeground(hiliteColor);
+      dc.drawLine(ax+aa/2,ay+aa,ax+aa-1,ay);
+      dc.setForeground(shadowColor);
+      dc.drawLine(ax+aa/2,ay+aa,ax,ay);
+      dc.drawLine(ax,ay,ax+aa,ay);
+    }
+    c.w -= aa + 4;
+    dc.setClipRectangle(c.x, c.y, c.w, c.h);
+  }
+
+  // Fix x coordinate
+  if (state&LEFT) {
+    if (state&BEFORE) { ix=c.x; tx=ix+iw+s; }
+    else if (state&AFTER) { tx=c.x; ix=tx+tw+s; }
+    else { ix=c.x; tx=c.x; }
+  } else if(state&RIGHT){
+    if (state&BEFORE) { tx=c.x+c.w-tw; ix=tx-iw-s; }
+    else if (state&AFTER) { ix=c.x+c.w-iw; tx=ix-tw-s; }
+    else { ix=c.x+c.w-iw; tx=c.x+c.w-tw; }
+  } else{
+    if (state&BEFORE) { ix=c.x+(c.w-tw-iw-s)/2; tx=ix+iw+s; }
+    else if (state&AFTER) { tx=c.x+(c.w-tw-iw-s)/2; ix=tx+tw+s; }
+    else { ix=c.x+(c.w-iw)/2; tx=c.x+(c.w-tw)/2; }
+  }
+
+  // Fix y coordinate
+  if (state&TOP) {
+    if (state&ABOVE) { iy=c.y; ty=iy+ih; }
+    else if (state&BELOW) { ty=c.y; iy=ty+th; }
+    else { iy=c.y; ty=c.y; }
+  } else if(state&BOTTOM) {
+    if(state&ABOVE){ ty=c.y+c.h-th; iy=ty-ih; }
+    else if (state&BELOW) { iy=c.y+c.h-ih; ty=iy-th; }
+    else { iy=c.y+c.h-ih; ty=c.y+c.h-th; }
+  } else {
+    if (state&ABOVE) { iy=c.y+(c.h-th-ih)/2; ty=iy+ih; }
+    else if (state&BELOW) { ty=c.y+(c.h-th-ih)/2; iy=ty+th; }
+    else { iy=c.y+(c.h-ih)/2; ty=c.y+(c.h-th)/2; }
+  }
+
+  // Offset a bit when pressed
+  if (state&PRESSED) { tx++; ty++; ix++; iy++; }
+
+  // Paint icon
+  if (icon) {
+    dc.drawIcon(icon,ix,iy);
+  }
+
+  // Text color
+  dc.setForeground(textColor);
+
+  // Draw text
+  yy = ty+font->getFontAscent();
+  beg = 0;
+  do{
+    end = beg;
+    while (end < label.length() && label[end]!='\n') end++;
+    if (state&LEFT) xx=tx;
+    else if (state&RIGHT) xx=tx+tw-font->getTextWidth(&label[beg],end-beg);
+    else xx=tx+(tw-font->getTextWidth(&label[beg],end-beg))/2;
+    dc.drawText(xx,yy,&label[beg],end-beg);
+    yy+=font->getFontHeight();
+    beg=end+1;
+    }
+  while (end < label.length());
+
+  // Restore original clip path
+  dc.clearClipRectangle();
+}
+
+void ThemeEngine::paintSlider(CSl_s c){
+  FXint tx,ty,hhs=headsize/2;
+  FXint xx,yy,ww,hh;
+
+  // Repaint background
+  dc.setForeground(backColor);
+  dc.fillRectangle(0,0,width,height);
+
+  // Repaint border
+  drawFrame(c,0,0,width,height);
+
+  // Slot placement
+  xx=border+padleft;
+  yy=border+padtop;
+  ww=width-(border<<1)-padleft-padright;
+  hh=height-(border<<1)-padtop-padbottom;
+  FXASSERT(range[0]<=_pos && _pos<=range[1]);
+
+  // Draw the slot
+  if(options&SLIDER_VERTICAL){
+
+    // Adjust slot placement for tickmarks
+    if(options&SLIDER_TICKS_LEFT){ xx+=TICKSIZE; ww-=TICKSIZE; }
+    if(options&SLIDER_TICKS_RIGHT){ ww-=TICKSIZE; }
+
+    // Draw slider
+    if(options&SLIDER_INSIDE_BAR){
+      drawDoubleSunkenRectangle(c,xx,yy,ww,hh);
+      dc.setStipple(STIPPLE_GRAY);
+      dc.setForeground(slotColor);
+      dc.setBackground(baseColor);
+      dc.setFillStyle(FILL_OPAQUESTIPPLED);
+      dc.fillRectangle(xx+2,yy+2,ww-4,hh-4);
+      dc.setFillStyle(FILL_SOLID);
+      if(options&SLIDER_TICKS_LEFT) drawVertTicks(c,border+padleft,yy,ww,hh);
+      if(options&SLIDER_TICKS_RIGHT) drawVertTicks(c,width-padright-border-TICKSIZE,yy,ww,hh);
+      if(isEnabled()) drawSliderHead(c,xx+2,headpos,ww-4,headsize);
+      }
+    else{
+      if(options&SLIDER_ARROW_LEFT) tx=xx+hhs+(ww-slotsize-hhs)/2;
+      else if(options&SLIDER_ARROW_RIGHT) tx=xx+(ww-slotsize-hhs)/2;
+      else tx=xx+(ww-slotsize)/2;
+      drawDoubleSunkenRectangle(c,tx,yy,slotsize,hh);
+      dc.setForeground(slotColor);
+      dc.fillRectangle(tx+2,yy+2,slotsize-4,hh-4);
+      if(options&SLIDER_TICKS_LEFT) drawVertTicks(c,border+padleft,yy,ww,hh);
+      if(options&SLIDER_TICKS_RIGHT) drawVertTicks(c,width-padright-border-TICKSIZE,yy,ww,hh);
+      if(isEnabled()) drawSliderHead(c,xx,headpos,ww,headsize);
+      }
+    }
+  else{
+
+    // Adjust slot placement for tickmarks
+    if(options&SLIDER_TICKS_TOP){ yy+=TICKSIZE; hh-=TICKSIZE; }
+    if(options&SLIDER_TICKS_BOTTOM){ hh-=TICKSIZE; }
+
+    // Draw slider
+    if(options&SLIDER_INSIDE_BAR){
+      drawDoubleSunkenRectangle(c,xx,yy,ww,hh);
+      dc.setForeground(slotColor);
+      dc.setStipple(STIPPLE_GRAY);
+      dc.setForeground(slotColor);
+      dc.setBackground(baseColor);
+      dc.setFillStyle(FILL_OPAQUESTIPPLED);
+      dc.fillRectangle(xx+2,yy+2,ww-4,hh-4);
+      dc.setFillStyle(FILL_SOLID);
+      if(options&SLIDER_TICKS_TOP) drawHorzTicks(c,xx,border+padtop,ww,hh);
+      if(options&SLIDER_TICKS_BOTTOM) drawHorzTicks(c,xx,height-border-padbottom-TICKSIZE,ww,hh);
+      if(isEnabled()) drawSliderHead(c,headpos,yy+2,headsize,hh-4);
+      }
+    else{
+      if(options&SLIDER_ARROW_UP) ty=yy+hhs+(hh-slotsize-hhs)/2;
+      else if(options&SLIDER_ARROW_DOWN) ty=yy+(hh-slotsize-hhs)/2;
+      else ty=yy+(hh-slotsize)/2;
+      drawDoubleSunkenRectangle(c,xx,ty,ww,slotsize);
+      dc.setForeground(slotColor);
+      dc.fillRectangle(xx+2,ty+2,ww-4,slotsize-4);
+      if(options&SLIDER_TICKS_TOP) drawHorzTicks(c,xx,border+padtop,ww,hh);
+      if(options&SLIDER_TICKS_BOTTOM) drawHorzTicks(c,xx,height-border-padbottom-TICKSIZE,ww,hh);
+      if(isEnabled()) drawSliderHead(c,headpos,yy,headsize,hh);
+      }
+    }
+  }
+
+void ThemeEngine::paintOption(CO_s c){
+  FXint tw=0,th=0,iw=MENUGLYPH_WIDTH,ih=MENUGLYPH_HEIGHT,tx,ty,ix,iy;
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
+    }
+  if(icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
+    }
+  just_x(c,tx,ix,tw,iw);
+  just_y(c,ty,iy,th,ih);
+  dc.setForeground(isActive() ? selbackColor : backColor);
+  dc.fillRectangle(border,border,width-border*2,height-border*2);
+  if(icon){
+    dc.drawIcon(icon,ix,iy);
+    }
+  else if(isActive()){
+    drawDoubleRaisedRectangle(c,ix,iy,MENUGLYPH_WIDTH,MENUGLYPH_HEIGHT);
+    }
+  if(!label.empty()){
+    dc.setFont(font);
+    if(isEnabled()){
+      dc.setForeground(isActive() ? seltextColor : textColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    else{
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    }
+  drawFrame(c,0,0,width,height);
+  }
+
+void ThemeEngine::paintOptionMenu(COM_s c){
+  FXint tw=0,th=0,iw=MENUGLYPH_WIDTH,ih=MENUGLYPH_HEIGHT,tx,ty,ix,iy;
+
+  drawFrame(c,0,0,width,height);
+
+  // Draw background
+  dc.setForeground(backColor);
+  dc.fillRectangle(border,border,width-border*2,height-border*2);
+
+  // Position text & icon
+  if(!label.empty()){
+    tw=labelWidth(label);
+    th=labelHeight(label);
+    }
+  if(icon){
+    iw=icon->getWidth();
+    ih=icon->getHeight();
+    }
+
+  just_x(c,tx,ix,tw,iw);
+  just_y(c,ty,iy,th,ih);
+
+  // Draw enabled state
+  if(isEnabled()){
+    if(icon){
+      dc.drawIcon(icon,ix,iy);
+      }
+    else{
+      drawDoubleRaisedRectangle(c,ix,iy,MENUGLYPH_WIDTH,MENUGLYPH_HEIGHT);
+      }
+    if(!label.empty()){
+      dc.setFont(font);
+      dc.setForeground(textColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    if(hasFocus()){
+      dc.drawFocusRectangle(border+1,border+1,width-2*border-2,height-2*border-2);
+      }
+    }
+
+  // Draw grayed-out state
+  else{
+    if(icon){
+      dc.drawIconSunken(icon,ix,iy);
+      }
+    else{
+      drawDoubleRaisedRectangle(c,ix,iy,MENUGLYPH_WIDTH,MENUGLYPH_HEIGHT);
+      }
+    if(!label.empty()){
+      dc.setFont(font);
+      dc.setForeground(hiliteColor);
+      drawLabel(c,tx+1,ty+1,tw,th);
+      dc.setForeground(shadowColor);
+      drawLabel(c,tx,ty,tw,th);
+      }
+    }
+  }
+
 // draw functions
 
 void ThemeEngine::drawLabel(CL_s c, FXint tx, FXint ty, FXint tw, FXint th){
@@ -2616,6 +2941,132 @@ void ThemeEngine::drawScrollBarDownArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h
   points[2].y=y+ah;
   dc.setForeground(arrowColor);
   dc.fillPolygon(points,3);
+  }
+
+// Draw horizontal ticks
+void ThemeEngine::drawHorzTicks(CSl_s c,FXint,FXint y,FXint,FXint){
+  FXint interval=range[1]-range[0];
+  FXint travel,offset,v,d,p;
+  if(0<interval){
+    d=delta;
+    if(d<=0) d=incr;
+    dc.setForeground(FXRGB(0,0,0));
+    travel=width-(border<<1)-padleft-padright-headsize-4;
+    offset=border+padleft+2+headsize/2;
+    for(v=range[0]; v<=range[1]; v+=d){
+      p=offset+(travel*(v-range[0]))/interval;
+      dc.fillRectangle(p,y,1,TICKSIZE);
+      }
+    }
+  }
+
+
+// Draw vertical ticks
+void ThemeEngine::drawVertTicks(CSl_s c,FXint x,FXint,FXint,FXint){
+  FXint interval=range[1]-range[0];
+  FXint travel,offset,v,d,p;
+  if(0<interval){
+    d=delta;
+    if(d<=0) d=incr;
+    dc.setForeground(FXRGB(0,0,0));
+    travel=height-(border<<1)-padtop-padbottom-headsize-4;
+    offset=height-border-padbottom-2-headsize/2;
+    for(v=range[0]; v<=range[1]; v+=d){
+      p=offset-(travel*(v-range[0]))/interval;
+      dc.fillRectangle(x,p,TICKSIZE,1);
+      }
+    }
+  }
+
+void ThemeEngine::drawSliderHead(CSl_s c,FXint x,FXint y,FXint w,FXint h){
+  FXint m;
+  dc.setForeground(baseColor);
+  dc.fillRectangle(x,y,w,h);
+  if(options&SLIDER_VERTICAL){
+    m=(h>>1);
+    if(options&SLIDER_ARROW_LEFT){
+      dc.setForeground(hiliteColor);
+      dc.drawLine(x+m,y,x+w-1,y);
+      dc.drawLine(x,y+m,x+m,y);
+      dc.setForeground(shadowColor);
+      dc.drawLine(x+1,y+h-m-1,x+m+1,y+h-1);
+      dc.drawLine(x+m,y+h-2,x+w-1,y+h-2);
+      dc.drawLine(x+w-2,y+1,x+w-2,y+h-1);
+      dc.setForeground(borderColor);
+      dc.drawLine(x,y+h-m-1,x+m,y+h-1);
+      dc.drawLine(x+w-1,y+h-1,x+w-1,y);
+      dc.fillRectangle(x+m,y+h-1,w-m,1);
+      }
+    else if(options&SLIDER_ARROW_RIGHT){
+      dc.setForeground(hiliteColor);
+      dc.drawLine(x,y,x+w-m-1,y);
+      dc.drawLine(x,y+1,x,y+h-1);
+      dc.drawLine(x+w-1,y+m,x+w-m-1,y);
+#ifndef WIN32
+      dc.setForeground(shadowColor);
+      dc.drawLine(x+w-2,y+h-m-1,x+w-m-2,y+h-1);
+      dc.drawLine(x+1,y+h-2,x+w-m-1,y+h-2);
+      dc.setForeground(borderColor);
+      dc.drawLine(x+w-1,y+h-m-1,x+w-m-1,y+h-1);
+      dc.drawLine(x,y+h-1,x+w-m-1,y+h-1);
+#else
+      dc.setForeground(shadowColor);
+      dc.drawLine(x+w-1,y+h-m-2,x+w-m-2,y+h-1);
+      dc.drawLine(x+1,y+h-2,x+w-m-1,y+h-2);
+      dc.setForeground(borderColor);
+      dc.drawLine(x+w,y+h-m-2,x+w-m-1,y+h-1);
+      dc.drawLine(x,y+h-1,x+w-m-1,y+h-1);
+#endif
+      }
+    else if(options&SLIDER_INSIDE_BAR){
+      drawDoubleRaisedRectangle(c,x,y,w,h);
+      dc.setForeground(shadowColor);
+      dc.drawLine(x+1,y+m-1,x+w-2,y+m-1);
+      dc.setForeground(hiliteColor);
+      dc.drawLine(x+1,y+m,x+w-2,y+m);
+      }
+    else{
+      drawDoubleRaisedRectangle(c,x,y,w,h);
+      }
+    }
+  else{
+    m=(w>>1);
+    if(options&SLIDER_ARROW_UP){
+      dc.setForeground(hiliteColor);
+      dc.drawLine(x,y+m,x+m,y);
+      dc.drawLine(x,y+m,x,y+h-1);
+      dc.setForeground(shadowColor);
+      dc.drawLine(x+w-1,y+m+1,x+w-m-1,y+1);
+      dc.drawLine(x+w-2,y+m+1,x+w-2,y+h-1);
+      dc.drawLine(x+1,y+h-2,x+w-2,y+h-2);
+      dc.setForeground(borderColor);
+      dc.drawLine(x+w-1,y+m,x+w-m-1,y);
+      dc.drawLine(x+w-1,y+m,x+w-1,y+h-1);
+      dc.fillRectangle(x,y+h-1,w,1);
+      }
+    else if(options&SLIDER_ARROW_DOWN){
+      dc.setForeground(hiliteColor);
+      dc.drawLine(x,y,x+w-1,y);
+      dc.drawLine(x,y+1,x,y+h-m-1);
+      dc.drawLine(x,y+h-m-1,x+m,y+h-1);
+      dc.setForeground(shadowColor);
+      dc.drawLine(x+w-2,y+1,x+w-2,y+h-m-1);
+      dc.drawLine(x+w-1,y+h-m-2,x+w-m-1,y+h-2);
+      dc.setForeground(borderColor);
+      dc.drawLine(x+w-1,y+h-m-1,x+w-m-1,y+h-1);
+      dc.fillRectangle(x+w-1,y,1,h-m);
+      }
+    else if(options&SLIDER_INSIDE_BAR){
+      drawDoubleRaisedRectangle(c,x,y,w,h);
+      dc.setForeground(shadowColor);
+      dc.drawLine(x+m-1,y+1,x+m-1,y+h-2);
+      dc.setForeground(hiliteColor);
+      dc.drawLine(x+m,y+1,x+m,y+h-1);
+      }
+    else{
+      drawDoubleRaisedRectangle(c,x,y,w,h);
+      }
+    }
   }
 
 // Find coordinate from index
