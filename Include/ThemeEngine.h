@@ -7,8 +7,8 @@
 #define HALFBOX_SIZE        4
 #define ICON_SPACING        4
 
-#define _TE_REDEF_PAINT(control) long \
-    FX##control::onPaint(FXObject*, FXSelector, void* ptr) \
+#define _TE_REDEF_PAINT(control) \
+    long FX##control::onPaint(FXObject*, FXSelector, void* ptr) \
     { \
         FXEvent* ev = (FXEvent*)ptr; \
         FXDCWindow dc((FXDrawable*)this, ev); \
@@ -23,7 +23,7 @@ public:
     struct CW_s { // window
         FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
     };
-        virtual void paintWindow(CW_s);
+    virtual void paintWindow(CW_s);
     
         #define _TE_Frame_VARS { _TE_Window_VARS }, border, padtop, padbottom, padleft, padright, baseColor, hiliteColor, shadowColor, borderColor
         struct CF_s : CW_s { // frame
@@ -41,6 +41,14 @@ public:
         virtual void drawDoubleSunkenRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h);
         virtual void drawFrame(CF_s c, FXint x, FXint y, FXint w, FXint h);
         
+            #define _TE_7Segment_VARS { _TE_Frame_VARS }, label, textColor, thickness, cellwidth, cellheight
+            struct C7_s : CF_s { // 7segment digital display 
+                FXString &label; FXColor &textColor; FXint &thickness; FXint &cellwidth; FXint &cellheight;
+            };
+            virtual void paint7Segment(C7_s c);
+            virtual void drawCells(C7_s c,FXint x,FXint y,FXint cw,FXint ch);
+            virtual void drawSegments(C7_s c,FXint x,FXint y,FXint w,FXint h,FXuint segments);
+
             #define _TE_Label_VARS { _TE_Frame_VARS }, labelWidth(label), labelHeight(label), label, icon, font, hotoff, textColor
             struct CL_s : CF_s { // label
                 FXint lw; FXint lh; FXString &label; FXIcon* &icon; FXFont* &font; FXint &hotoff; FXColor &textColor;
@@ -84,7 +92,7 @@ public:
                 #define _TE_TabItem_VARS { _TE_Label_VARS }
                 struct CTI_s : CL_s { // tab item
                 };
-                virtual void paintTabItem(CTI_s);
+                virtual void paintTabItem(CTI_s c);
 
                 #define _TE_Option_VARS { _TE_Label_VARS }, selbackColor, seltextColor
                 struct CO_s : CL_s {
@@ -173,21 +181,21 @@ public:
             virtual void paintMenuCascade(CMCa_s c);
             virtual void drawMenuCascadeTriangle(CMCa_s c,FXint l,FXint t,FXint,FXint b);
 
-            #define _TE_MenuCommand_VARS { _TE_MenuCaption_VARS }, accel
+            #define _TE_MenuCommand_VARS { _TE_MenuCaption_VARS }, accel, getApp()->getBorderColor()
             struct CMCo_s : CMC_s { // menu command
-                FXString &accel;
+                FXString &accel; FXColor borderColor;
             };
             virtual void paintMenuCommand(CMCo_s c);
             
-                #define _TE_MenuRadio_VARS { _TE_MenuCommand_VARS }, check, radioColor
+                #define _TE_MenuRadio_VARS { _TE_MenuCommand_VARS }, check, radioColor, getApp()->getBorderColor()
                 struct CMR_s : CMCo_s { // menu radio
-                    FXuchar &check; FXColor &radioColor;
+                    FXuchar &check; FXColor &radioColor; FXColor borderColor;
                 };
                 virtual void paintMenuRadio(CMR_s c);
                 
-                #define _TE_MenuCheck_VARS { _TE_MenuCommand_VARS }, check, boxColor
+                #define _TE_MenuCheck_VARS { _TE_MenuCommand_VARS }, check, boxColor, getApp()->getBorderColor()
                 struct CMCh_s : CMCo_s { // menu check
-                    FXuchar &check; FXColor &boxColor;
+                    FXuchar &check; FXColor &boxColor; FXColor borderColor;
                 };
                 virtual void paintMenuCheck(CMCh_s c);
                 
@@ -237,9 +245,9 @@ public:
                     };
                     void paintTreeItem(CTrI_s c);
 
-        #define _TE_ScrollBar_VARS { _TE_Window_VARS }, range, page, line, pos, barsize, thumbsize, thumbpos, hiliteColor, shadowColor, borderColor, arrowColor, dragpoint, mode
+        #define _TE_ScrollBar_VARS { _TE_Window_VARS }, range, page, line, pos, barsize, thumbsize, thumbpos, hiliteColor, shadowColor, borderColor, arrowColor, getApp()->reg().readColorEntry("SETTINGS", "scrollbarcolor", FXRGB(237, 233, 227)), dragpoint, mode
         struct CSB_s : CW_s { // scrollbar
-            FXint &range; FXint &page; FXint &line; FXint &pos; FXint &barsize; FXint &thumbsize; FXint &thumbpos; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor; FXColor &arrowColor; FXint &dragpoint; FXuchar &mode;
+            FXint &range; FXint &page; FXint &line; FXint &pos; FXint &barsize; FXint &thumbsize; FXint &thumbpos; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor; FXColor &arrowColor; FXColor scrollbarcolor; FXint &dragpoint; FXuchar &mode;
         };
         virtual void paintScrollBar(CSB_s c);
         virtual void drawScrollBarButton(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
@@ -248,9 +256,9 @@ public:
         virtual void drawScrollBarUpArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
         virtual void drawScrollBarDownArrow(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool down);
 
-        #define _TE_DragCorner_VARS { _TE_Window_VARS }, hiliteColor, shadowColor, oldw, oldh, xoff, yoff
+        #define _TE_DragCorner_VARS { _TE_Window_VARS }, hiliteColor, shadowColor, oldw, oldh, xoff, yoff, getApp()->getBorderColor()
         struct CDC_s : CW_s { // drag corner
-             FXColor &hiliteColor; FXColor &shadowColor; FXint &oldw; FXint &oldh; FXint &xoff; FXint &yoff;
+             FXColor &hiliteColor; FXColor &shadowColor; FXint &oldw; FXint &oldh; FXint &xoff; FXint &yoff; FXColor borderColor;
         };
         virtual void paintDragCorner(CDC_s c);
 
@@ -293,7 +301,7 @@ public:
     };
 
     // copied from FXTreeList.h
-    enum{
+    enum {
         SELECTED        = 1,        /// Selected
         FOCUS           = 2,        /// Focus
         DISABLED        = 4,        /// Disabled
@@ -306,10 +314,10 @@ public:
     };
 
     // copied from FXHeader.h
-    enum{
-        ARROW_NONE = 0,     /// No arrow
-        ARROW_UP   = 1,     /// Arrow pointing up
-        ARROW_DOWN = 2,     /// Arrow pointing down
+    enum {
+        HEADER_ARROW_NONE = 0,     /// No arrow
+        HEADER_ARROW_UP   = 1,     /// Arrow pointing up
+        HEADER_ARROW_DOWN = 2,     /// Arrow pointing down
         PRESSED    = 4,     /// Pressed down
         RIGHT      = 8,     /// Align on right
         LEFT       = 16,    /// Align on left
@@ -322,4 +330,50 @@ public:
         ABOVE      = 512,   /// Icon above the text
         BELOW      = 1024   /// Icon below the text
     };
+
+    // copied from FXArrowButton.h
+    enum {
+        ARROW_NONE     = 0,       // No arrow
+        ARROW_UP       = 0x00080000,  // Arrow points up
+        ARROW_DOWN     = 0x00100000,  // Arrow points down
+        ARROW_LEFT     = 0x00200000,  // Arrow points left
+        ARROW_RIGHT    = 0x00400000,  // Arrow points right
+        ARROW_AUTO     = 0x00800000,  // Automatically fire when hovering mouse over button
+        ARROW_REPEAT   = 0x01000000,  // Button repeats if held down
+        ARROW_AUTOGRAY = 0x02000000,  // Automatically gray out when not updated
+        ARROW_AUTOHIDE = 0x04000000,  // Automatically hide when not updated
+        ARROW_TOOLBAR  = 0x08000000,  // Button is toolbar-style
+        ARROW_NORMAL   = FRAME_RAISED|FRAME_THICK|ARROW_UP
+    };
+};
+
+class ModernEngine : public ThemeEngine {
+public:
+    using ThemeEngine::drawGrooveRectangle;
+    using ThemeEngine::drawRaisedRectangle;
+    virtual void paintButton(CB_s c);
+    virtual void paintLabel(CL_s c);
+    virtual void paintCheckButton(CCB_s c);
+    virtual void paintTextField(CTF_s c);
+    virtual void paintToggleButton(CTB_s c);
+    virtual void paintScrollBar(CSB_s c);
+    virtual void paintMenuTitle(CMT_s c);
+    virtual void paintRadioButton(CRB_s c);
+    virtual void paintMenuButton(CMB_s c);
+    virtual void paintArrowButton(CAB_s c);
+    virtual void drawProgressBarInterior(CPB_s c);
+    virtual void paintProgressBar(CPB_s c);
+    virtual void paintMenuRadio(CMR_s c);
+    virtual void paintMenuCheck(CMCh_s c);
+    virtual void paintHeaderItem(CHI_s c);
+    virtual void paintMenuSeparator(CMS_s c);
+    virtual void paintTabItem(CTI_s c);
+    virtual void paintToolBarGrip(CTBG_s c);
+    virtual void paintSeparator(CS_s c);
+    virtual void paintMenuCommand(CMCo_s c);
+    virtual void paintGroupBox(CGB_s c);
+    virtual void paintDragCorner(CDC_s c);
+    virtual void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h);
+    virtual void paintSlider(CSl_s c);
+    virtual void paintOptionMenu(COM_s c);
 };

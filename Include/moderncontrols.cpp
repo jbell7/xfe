@@ -4,7 +4,7 @@
 
 #include "ThemeEngine.h"
 
-static ThemeEngine te;
+static ModernEngine te;
 
 // Integer UI scaling factor
 extern FXint scaleint;
@@ -39,6 +39,7 @@ _TE_REDEF_PAINT(ScrollBar)
 _TE_REDEF_PAINT(Slider)
 _TE_REDEF_PAINT(Option)
 _TE_REDEF_PAINT(OptionMenu)
+_TE_REDEF_PAINT(7Segment)
 
 // FXTreeList uses a private linked list in FXTreeItem
 long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)
@@ -290,4 +291,61 @@ void FXScrollBar::setPosition(int p)
             update(0, FXMIN(l, lo), width, FXMAX(h, hi) - FXMIN(l, lo));
         }
     }
+}
+
+// Paint icon as gray instead of sunken and support dark theme
+void FXDCWindow::drawIconSunken(const FXIcon* icon, FXint dx, FXint dy)
+{
+    if (!surface)
+    {
+        fxerror("FXDCWindow::drawIconSunken: DC not connected to drawable.\n");
+    }
+    if (!icon || !icon->id() || !icon->etch)
+    {
+        fxerror("FXDCWindow::drawIconSunken: illegal icon specified.\n");
+    }
+    XGCValues gcv;
+
+    FXColor basecolor = getApp()->getBaseColor();
+
+    // !!! Hack here !!!
+    FXColor backcolor = getApp()->getBackColor();
+    FXuint rk = FXREDVAL(backcolor);
+    FXuint gk = FXREDVAL(backcolor);
+    FXuint bk = FXREDVAL(backcolor);
+
+    FXuint r = FXREDVAL(basecolor);
+    FXuint g = FXGREENVAL(basecolor);
+    FXuint b = FXBLUEVAL(basecolor);
+
+    FXColor clr;
+    if ((rk + gk + bk) / 3 < 125)
+    {
+        clr = FXRGB(FXMIN(1.5 * r, 255), FXMIN(1.5 * g, 255), FXMIN(1.5 * b, 255));
+    }
+    else
+    {
+        clr = FXRGB(0.8 * r, 0.8 * g, 0.8 * b);
+    }
+
+    // Erase to black
+    gcv.background = 0;
+    gcv.foreground = 0xffffffff;
+    gcv.function = BLT_NOT_SRC_AND_DST;
+    XChangeGC(DISPLAY(getApp()), (GC)ctx, GCForeground | GCBackground | GCFunction, &gcv);
+    XCopyPlane(DISPLAY(getApp()), icon->etch, surface->id(), (GC)ctx, 0, 0, icon->width,
+               icon->height, dx + 1, dy + 1, 1);
+
+    // Paint gray part
+    gcv.function = BLT_SRC_OR_DST;
+    gcv.foreground = visual->getPixel(clr);
+    XChangeGC(DISPLAY(getApp()), (GC)ctx, GCForeground | GCFunction, &gcv);
+    XCopyPlane(DISPLAY(getApp()), icon->etch, surface->id(), (GC)ctx, 0, 0, icon->width,
+               icon->height, dx + 1, dy + 1, 1);
+
+    // Restore stuff
+    gcv.foreground = devfg;
+    gcv.background = devbg;
+    gcv.function = rop;
+    XChangeGC(DISPLAY(getApp()), (GC)ctx, GCForeground | GCBackground | GCFunction, &gcv);
 }

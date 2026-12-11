@@ -94,6 +94,112 @@
 #define slotsize c.slotsize
 #define delta c.delta
 #define incr c.incr
+#define cellwidth c.cellwidth
+#define cellheight c.cellheight
+#define thickness c.thickness
+
+const FXuint segm[] = {
+    0x0000,         // 20   SPACE
+    0x0000,         // 21   !
+    0x0000,         // 22   "
+    0x0000,         // 23   #
+    0x0000,         // 24   $
+    0x0000,         // 25   %
+    0x0000,         // 26   &
+    0x0000,         // 27   '
+    0x0053,         // 28   (
+    0x0065,         // 29   )
+    0x0000,         // 2A   *
+    0x0000,         // 2B   +
+    0x0080,         // 2C   ,
+    0x0008,         // 2D   -
+    0x0080,         // 2E   .
+    0x0000,         // 2F   /
+
+    0x0077,         // 30   0
+    0x0024,         // 31   1
+    0x005d,         // 32   2
+    0x006d,         // 33   3
+    0x002e,         // 34   4
+    0x006b,         // 35   5
+    0x007b,         // 36   6
+    0x0025,         // 37   7
+    0x007f,         // 38   8
+    0x006f,         // 39   9
+    0x0100,         // 3A   :
+    0x0100,         // 3B   ;
+    0x0000,         // 3C   <
+    0x0048,         // 3D   =
+    0x0000,         // 3E   >
+    0x0000,         // 3F   ?
+
+    0x0000,         // 40   @
+    0x003F,         // 41   A
+    0x007A,         // 42   B
+    0x0058,         // 43   C
+    0x007C,         // 44   D
+    0x005B,         // 45   E
+    0x001B,         // 46   F
+    0x0073,         // 47   G
+    0x003A,         // 48   H
+    0x0024,         // 49   I
+    0x0064,         // 4A   J
+    0x001A,         // 4B   K
+    0x0052,         // 4C   L
+    0x0037,         // 4D   M
+    0x0038,         // 4E   N
+    0x0078,         // 4F   O
+
+    0x001F,         // 50   P
+    0x002F,         // 51   Q
+    0x0018,         // 52   R
+    0x006B,         // 53   S
+    0x005A,         // 54   T
+    0x0070,         // 55   U
+    0x0076,         // 56   V
+    0x0076,         // 57   W
+    0x0049,         // 58   X
+    0x006E,         // 59   Y
+    0x005d,         // 5A   Z
+    0x0053,         // 5B   [
+    0x0000,         // 5C
+    0x0065,         // 5D   ]
+    0x0000,         // 5E   ^
+    0x0040,         // 5F   _
+
+    0x0000,         // 60   `
+    0x003F,         // 61   a
+    0x007A,         // 62   b
+    0x0058,         // 63   c
+    0x007C,         // 64   d
+    0x005b,         // 65   e
+    0x001B,         // 66   f
+    0x0073,         // 67   g
+    0x003A,         // 68   h
+    0x0024,         // 69   i
+    0x0064,         // 6A   j
+    0x001A,         // 6B   k
+    0x0052,         // 6C   l
+    0x0037,         // 6D   m
+    0x0038,         // 6E   n
+    0x0078,         // 6F   o
+
+    0x001F,         // 70   p
+    0x002F,         // 71   q
+    0x0018,         // 72   r
+    0x006B,         // 73   s
+    0x005A,         // 74   t
+    0x0070,         // 75   u
+    0x0076,         // 76   v
+    0x0076,         // 77   w
+    0x0049,         // 78   x
+    0x006E,         // 79   y
+    0x005d,         // 7A   z
+    0x0053,         // 7B   {
+    0x0024,         // 7C   |
+    0x0065,         // 7D   }
+    0x0001,         // 7E   ~
+};
 
 void ThemeEngine::paintWindow(CW_s c){
   dc.setForeground(backColor);
@@ -145,102 +251,87 @@ void ThemeEngine::paintLabel(CL_s c){
 void ThemeEngine::paintButton(CB_s c){
   FXint tw=0,th=0,iw=0,ih=0,tx,ty,ix,iy;
 
-  // Got a border at all?
-  if(options&(FRAME_RAISED|FRAME_SUNKEN)){
+  // Toolbar style
+  if(options&BUTTON_TOOLBAR){
 
-    // Toolbar style
-    if(options&BUTTON_TOOLBAR){
-
-      // Enabled and cursor inside, and up
-      if(isEnabled() && underCursor() && (state==STATE_UP)){
-        dc.setForeground(backColor);
-        dc.fillRectangle(border,border,width-border*2,height-border*2);
-        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
-        else drawRaisedRectangle(c,0,0,width,height);
-        }
-
-      // Enabled and cursor inside and down
-      else if(isEnabled() && underCursor() && (state==STATE_DOWN)){
-        dc.setForeground(backColor);
-        dc.fillRectangle(border,border,width-border*2,height-border*2);
-        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
-        else drawSunkenRectangle(c,0,0,width,height);
-        }
-
-      // Enabled and checked
-      else if(isEnabled() && (state==STATE_ENGAGED)){
-        dc.setForeground(hiliteColor);
-        dc.fillRectangle(border,border,width-border*2,height-border*2);
-        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
-        else drawSunkenRectangle(c,0,0,width,height);
-        }
-
-      // Disabled or unchecked or not under cursor
-      else{
-        dc.setForeground(backColor);
-        dc.fillRectangle(0,0,width,height);
-        }
+    // Enabled and cursor inside, and up
+    if(isEnabled() && underCursor() && (state==STATE_UP)){
+      dc.setForeground(backColor);
+      dc.fillRectangle(border,border,width-border*2,height-border*2);
+      if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+      else drawRaisedRectangle(c,0,0,width,height);
       }
 
-    // Normal style
-    else{
-
-      // Default
-      if(isDefault()){
-
-        // Draw in up state if disabled or up
-        if(!isEnabled() || (state==STATE_UP)){
-          dc.setForeground(backColor);
-          dc.fillRectangle(border+1,border+1,width-border*2-1,height-border*2-1);
-          if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,1,1,width-1,height-1);
-          else drawRaisedRectangle(c,1,1,width-1,height-1);
-          }
-
-        // Draw sunken if enabled and either checked or pressed
-        else{
-          if(state==STATE_ENGAGED) dc.setForeground(hiliteColor); else dc.setForeground(backColor);
-          dc.fillRectangle(border,border,width-border*2-1,height-border*2-1);
-          if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width-1,height-1);
-          else drawSunkenRectangle(c,0,0,width-1,height-1);
-          }
-
-        // Black default border
-        drawBorderRectangle(c,0,0,width,height);
-        }
-
-      // Non-Default
-      else{
-
-        // Draw in up state if disabled or up
-        if(!isEnabled() || (state==STATE_UP)){
-          dc.setForeground(backColor);
-          dc.fillRectangle(border,border,width-border*2,height-border*2);
-          if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
-          else drawRaisedRectangle(c,0,0,width,height);
-          }
-
-        // Draw sunken if enabled and either checked or pressed
-        else{
-          if(state==STATE_ENGAGED) dc.setForeground(hiliteColor); else dc.setForeground(backColor);
-          dc.fillRectangle(border,border,width-border*2,height-border*2);
-          if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
-          else drawSunkenRectangle(c,0,0,width,height);
-          }
-        }
+    // Enabled and cursor inside and down
+    else if(isEnabled() && underCursor() && (state==STATE_DOWN)){
+      dc.setForeground(backColor);
+      dc.fillRectangle(border,border,width-border*2,height-border*2);
+      if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+      else drawSunkenRectangle(c,0,0,width,height);
       }
-    }
-  // No borders
-  else{
-    if(isEnabled() && (state==STATE_ENGAGED)){
+
+    // Enabled and checked
+    else if(isEnabled() && (state==STATE_ENGAGED)){
       dc.setForeground(hiliteColor);
-      dc.fillRectangle(0,0,width,height);
+      dc.fillRectangle(border,border,width-border*2,height-border*2);
+      if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+      else drawSunkenRectangle(c,0,0,width,height);
       }
+
+    // Disabled or unchecked or not under cursor
     else{
       dc.setForeground(backColor);
       dc.fillRectangle(0,0,width,height);
       }
     }
 
+  // Normal style
+  else{
+
+    // Default
+    if(isDefault()){
+
+      // Draw in up state if disabled or up
+      if(!isEnabled() || (state==STATE_UP)){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border+1,border+1,width-border*2-1,height-border*2-1);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,1,1,width-1,height-1);
+        else drawRaisedRectangle(c,1,1,width-1,height-1);
+        }
+
+      // Draw sunken if enabled and either checked or pressed
+      else{
+        if(state==STATE_ENGAGED) dc.setForeground(hiliteColor); else dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2-1,height-border*2-1);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width-1,height-1);
+        else drawSunkenRectangle(c,0,0,width-1,height-1);
+        }
+
+      // Black default border
+      drawBorderRectangle(c,0,0,width,height);
+      }
+
+    // Non-Default
+    else{
+
+      // Draw in up state if disabled or up
+      if(!isEnabled() || (state==STATE_UP)){
+        dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleRaisedRectangle(c,0,0,width,height);
+        else drawRaisedRectangle(c,0,0,width,height);
+        }
+
+      // Draw sunken if enabled and either checked or pressed
+      else{
+        if(state==STATE_ENGAGED) dc.setForeground(hiliteColor); else dc.setForeground(backColor);
+        dc.fillRectangle(border,border,width-border*2,height-border*2);
+        if(options&FRAME_THICK) drawDoubleSunkenRectangle(c,0,0,width,height);
+        else drawSunkenRectangle(c,0,0,width,height);
+        }
+      }
+    }
+    
   // Place text & icon
   if(!label.empty()){
     tw=labelWidth(label);
@@ -1798,6 +1889,7 @@ void ThemeEngine::paintTreeItem(CTrI_s c)
     dc.setBackground(backColor);
     dc.setStipple(STIPPLE_GRAY,pos_x&1,pos_y&1);
 
+    // draw boxes
     if ((options&TREELIST_SHOWS_BOXES) && c.hasItems) {
         dc.setForeground(c.lineColor);
         dc.setBackground(backColor);
@@ -1901,11 +1993,11 @@ void ThemeEngine::paintHeaderItem(CHI_s c)
     s = ICON_SPACING;
 
   // Draw arrows
-  if (state&(ARROW_UP|ARROW_DOWN)) {
+  if (state&(HEADER_ARROW_UP|HEADER_ARROW_DOWN)) {
     aa = (font->getFontHeight()-5) | 1;
     ay = c.y + (c.h - aa) / 2;
     ax = c.x + c.w - aa - 2;
-    if (state&ARROW_UP) {
+    if (state&HEADER_ARROW_UP) {
       dc.setForeground(hiliteColor);
       dc.drawLine(ax+aa/2,ay,ax+aa-1,ay+aa);
       dc.drawLine(ax,ay+aa,ax+aa,ay+aa);
@@ -2157,6 +2249,68 @@ void ThemeEngine::paintOptionMenu(COM_s c){
       dc.setForeground(shadowColor);
       drawLabel(c,tx,ty,tw,th);
       }
+    }
+  }
+
+void ThemeEngine::paint7Segment(C7_s c){
+  FXint tx,ty,tw,ch,cw;
+
+  // Draw frame
+  drawFrame(c,0,0,width,height);
+
+  // Draw background
+  dc.setForeground(backColor);
+  dc.fillRectangle(border,border,width-(border<<1),height-(border<<1));
+
+  // Non empty
+  if(label.length()){
+
+    cw=cellwidth;
+    ch=cellheight;
+
+    tw=label.length()*(cw+2);
+    if(label.length()) tw-=2;
+
+    // Justify in x
+    if((options&JUSTIFY_LEFT) && (options&JUSTIFY_RIGHT)){      // FIXME not good yet
+      tx=border+padleft;
+      tw=width-padleft-padright-(border<<1);
+      cw=tw/label.length();
+      }
+    else if(options&JUSTIFY_LEFT){
+      tx=border+padleft;
+      }
+    else if(options&JUSTIFY_RIGHT){
+      tx=width-padright-border-tw;
+      }
+    else{
+      tx=border+padleft+(width-padleft-padright-(border<<1)-tw)/2;
+      }
+
+    // Justify in y
+    if((options&JUSTIFY_TOP) && (options&JUSTIFY_BOTTOM)){
+      ty=border+padtop;
+      ch=height-padbottom-padtop-(border<<1);
+      }
+    else if(options&JUSTIFY_TOP){
+      ty=border+padtop;
+      }
+    else if(options&JUSTIFY_BOTTOM){
+      ty=height-padbottom-border-ch;
+      }
+    else{
+      ty=border+padtop+(height-padbottom-padtop-(border<<1)-ch)/2;
+      }
+
+    // Draw cells with shadow
+    if(options&SEVENSEGMENT_SHADOW){
+      dc.setForeground(shadowColor);
+      drawCells(c,tx+1,ty+1,cw,ch);
+      }
+
+    // Draw cells normally
+    dc.setForeground(textColor);
+    drawCells(c,tx,ty,cw,ch);
     }
   }
 
@@ -3066,6 +3220,110 @@ void ThemeEngine::drawSliderHead(CSl_s c,FXint x,FXint y,FXint w,FXint h){
     else{
       drawDoubleRaisedRectangle(c,x,y,w,h);
       }
+    }
+  }
+
+// Draw cells
+void ThemeEngine::drawCells(C7_s c,FXint x,FXint y,FXint cw,FXint ch){
+  FXint cell,t;
+  for(cell=0; cell<label.length(); cell++){
+    t=(FXuchar)label[cell];
+    if(' '<=t && t<127){
+      drawSegments(c,x+cell*(cellwidth+2),y,cw,ch,segm[t-' ']);
+      }
+    }
+  }
+
+
+// Draw segments
+void ThemeEngine::drawSegments(C7_s c,FXint x,FXint y,FXint w,FXint h,FXuint segments){
+  FXPoint points[6];
+  if(segments&0x02){            // Upper left
+    points[0].x=x;
+    points[0].y=y;
+    points[1].x=x+thickness;
+    points[1].y=y+thickness;
+    points[2].x=x+thickness;
+    points[2].y=y+(h>>1)-(thickness>>1)-1;
+    points[3].x=x;
+    points[3].y=y+(h>>1);
+    dc.fillPolygon(points,4);
+    }
+  if(segments&0x04){            // Upper right
+    points[0].x=x+w;
+    points[0].y=y;
+    points[1].x=x+w;
+    points[1].y=y+(h>>1);
+    points[2].x=x+w-thickness;
+    points[2].y=y+(h>>1)-(thickness>>1)-1;
+    points[3].x=x+w-thickness;
+    points[3].y=y+thickness;
+    dc.fillPolygon(points,4);
+    }
+  if(segments&0x10){            // Lower left
+    points[0].x=x;
+    points[0].y=y+(h>>1);
+    points[1].x=x+thickness;
+    points[1].y=y+(h>>1)-(thickness>>1)+thickness;
+    points[2].x=x+thickness;
+    points[2].y=y+h-thickness-1;
+    points[3].x=x;
+    points[3].y=y+h-1;
+    dc.fillPolygon(points,4);
+    }
+  if(segments&0x20){            // Lower right
+    points[0].x=x+w;
+    points[0].y=y+(h>>1);
+    points[1].x=x+w;
+    points[1].y=y+h-1;
+    points[2].x=x+w-thickness;
+    points[2].y=y+h-thickness-1;
+    points[3].x=x+w-thickness;
+    points[3].y=y+(h>>1)-(thickness>>1)+thickness;
+    dc.fillPolygon(points,4);
+    }
+  if(segments&0x01){            // Top
+    points[0].x=x+1;
+    points[0].y=y;
+    points[1].x=x+w-1;
+    points[1].y=y;
+    points[2].x=x+w-thickness-1;
+    points[2].y=y+thickness;
+    points[3].x=x+thickness+1;
+    points[3].y=y+thickness;
+    dc.fillPolygon(points,4);
+    }
+  if(segments&0x40){            // Bottom
+    points[0].x=x;
+    points[0].y=y+h;
+    points[1].x=x+w;
+    points[1].y=y+h;
+    points[2].x=x+w-thickness;
+    points[2].y=y+h-thickness;
+    points[3].x=x+thickness;
+    points[3].y=y+h-thickness;
+    dc.fillPolygon(points,4);
+    }
+  if(segments&0x08){            // Middle
+    points[0].x=x+1;
+    points[0].y=y+(h>>1);
+    points[1].x=x+thickness;
+    points[1].y=y+(h>>1)-(thickness>>1);
+    points[2].x=x+w-thickness;
+    points[2].y=y+(h>>1)-(thickness>>1);
+    points[3].x=x+w-1;
+    points[3].y=y+(h>>1);
+    points[4].x=x+w-thickness-2;
+    points[4].y=y+(h>>1)-(thickness>>1)+thickness;
+    points[5].x=x+thickness+1;
+    points[5].y=y+(h>>1)-(thickness>>1)+thickness;
+    dc.fillPolygon(points,6);
+    }
+  if(segments&128){             // Decimal
+    }
+  if(segments&256){             // Colon
+    dc.fillRectangle(x+(w>>1)-(thickness>>1)-1,y+(h>>1)-(thickness>>1)-thickness-1,thickness,thickness);
+    dc.fillRectangle(x+(w>>1)-(thickness>>1)-1,y+(h>>1)-(thickness>>1)+thickness+1,thickness,thickness);
     }
   }
 

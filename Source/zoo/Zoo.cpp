@@ -1,6 +1,9 @@
 
 #include <fx.h>
 #include <fxkeys.h>
+#include "FX7Segment.h"
+#include "FXObject.h"
+#include "fxdefs.h"
 #include "startupnotification.h"
 #include "icons.h"
 #include "xfeutils.h"
@@ -38,6 +41,7 @@ public:
 		ID_FONT,
 		ID_OPEN,
 		ID_SEARCH,
+		ID_CLOCK,
 		ID_LAST,
 	};
 	
@@ -55,22 +59,20 @@ public:
 	FXTabBar* tb;
 	FXVerticalFrame* vframe;
 	FXTreeList* tl;
+	FX7Segment* clock;
 	
 	long onCmdSlider(FXObject*, FXSelector, void*)
 	{
 		p->setProgress(s->getValue());
-		l->setText(FXStringFormat("%i %%", s->getValue()));
-		tf->setText(FXStringFormat("%i %%", s->getValue()));
-		spinner->setValue(s->getValue());
+		l->setText(FXStringFormat("%i%%", s->getValue()));
 		return 1;
 	}
 	
 	long onCmdSpinner(FXObject*, FXSelector, void*)
 	{
 		p->setProgress(spinner->getValue());
-		l->setText(FXStringFormat("%i %%", spinner->getValue()));
-		tf->setText(FXStringFormat("%i %%", spinner->getValue()));
 		s->setValue(spinner->getValue());
+		l->setText(FXStringFormat("%i%%", s->getValue()));
 		return 1;
 	}
 	
@@ -108,6 +110,12 @@ public:
 		return 1;
 	}
 	
+	long onTimeoutClock(FXObject*, FXSelector, void*){
+		clock->setText(FXSystem::time("%R", FXSystem::now()));
+		getApp()->addTimeout(this, ID_CLOCK);
+		return 1;
+	}
+
 	virtual void create()
 	{
 		FXMainWindow::create();
@@ -159,6 +167,9 @@ public:
 		p->setProgress(50);
 		
 		new FXButton(vframe, "Select Color", NULL, this, ID_COLOR);
+
+		clock = new FX7Segment(vframe, FXSystem::time("%R", FXSystem::now()));
+		getApp()->addTimeout(this, ID_CLOCK);
 	}
 };
 
@@ -171,6 +182,7 @@ FXDEFMAP(Zoo) ZooMap[] = {
 	FXMAPFUNC(SEL_COMMAND, Zoo::ID_FONT, Zoo::onCmdSelectFont),
 	FXMAPFUNC(SEL_COMMAND, Zoo::ID_COLOR, Zoo::onCmdColorDialog),
 	FXMAPFUNC(SEL_COMMAND, Zoo::ID_SEARCH, Zoo::onCmdSearchDialog),
+	FXMAPFUNC(SEL_TIMEOUT, Zoo::ID_CLOCK, Zoo::onTimeoutClock)
 };
 FXIMPLEMENT(Zoo, FXMainWindow, ZooMap, ARRAYNUMBER(ZooMap))
 
