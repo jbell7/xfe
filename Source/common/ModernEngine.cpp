@@ -2106,6 +2106,143 @@ void ModernEngine::paintProgressBar(CPB_s c)
     drawProgressBarInterior(c);
 }
 
+//
+// Hack of FXFrame
+//
+
+// This hack draws a rectangle with rounded corners and supports dark theme
+void ModernEngine::drawGrooveRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h)
+{
+    static FXbool init = true;
+    static FXColor bordercolor, shadecolor, shadowcolor;
+
+    FXPoint bordershade[16] =
+    {
+        FXPoint(x, y + 1), FXPoint(x + 1, y), FXPoint(x + 1, y + 2), FXPoint(x + 2, y + 1),
+        FXPoint(x + w - 2, y), FXPoint(x + w - 1, y + 1), FXPoint(x + w - 3, y + 1),
+        FXPoint(x + w - 2, y + 2), FXPoint(x, y + h - 2), FXPoint(x + 1, y + h - 1),
+        FXPoint(x + 1, y + h - 3), FXPoint(x + 2, y + h - 2),
+        FXPoint(x + w - 1, y + h - 2), FXPoint(x + w - 2, y + h - 1),
+        FXPoint(x + w - 2, y + h - 3), FXPoint(x + w - 3, y + h - 2)
+    };
+    FXPoint bordercorners[4] =
+    {
+        FXPoint(x + 1, y + 1), FXPoint(x + 1, y + h - 2), FXPoint(x + w - 2, y + 1),
+        FXPoint(x + w - 2, y + h - 2)
+    };
+
+    if (init)
+    {
+        FXuint rk = FXREDVAL(backColor);
+        FXuint gk = FXGREENVAL(backColor);
+        FXuint bk = FXBLUEVAL(backColor);
+
+        bordercolor = borderColor;
+        FXuint rb = FXREDVAL(bordercolor);
+        FXuint gb = FXGREENVAL(bordercolor);
+        FXuint bb = FXBLUEVAL(bordercolor);
+
+        // Dark theme
+        if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
+        {
+            shadecolor = FXRGB(FXMIN(1.1 * rk, 255), FXMIN(1.1 * gk, 255), FXMIN(1.1 * bk, 255));
+            shadowcolor = FXRGB(FXMIN(1.1 * rb, 255), FXMIN(1.1 * gb, 255), FXMIN(1.1 * bb, 255));
+        }
+        else // Light theme
+        {
+            shadecolor = FXRGB(0.9 * rk, 0.9 * gk, 0.9 * bk);
+            shadowcolor = FXRGB(0.9 * rb, 0.9 * gb, 0.9 * bb);
+        }
+
+        init = false;
+    }
+
+    if ((0 < w) && (0 < h))
+    {
+        // Rectangle with rounded corners
+        // Draw the 4 edges
+        dc.setForeground(bordercolor);
+        dc.drawRectangle(x + w - 1, y + 2, 0, h - 5);   // right
+        dc.drawRectangle(x, y + 2, 0, h - 5);           // left
+        dc.drawRectangle(x + 2, y, w - 5, 0);           // up
+        dc.drawRectangle(x + 2, y + h - 1, w - 5, 0);   // down
+
+        // Draw the 4 rounded corners (with shade)
+        dc.setForeground(shadowcolor);
+        dc.drawPoints(bordercorners, 4);
+        dc.setForeground(shadecolor);
+        dc.drawPoints(bordershade, 16);
+    }
+}
+
+//
+// Hack of FXPacker
+//
+
+// This hack draws a rectangle with rounded corners and supports dark theme
+void ModernEngine::drawGrooveRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h)
+{
+    static FXbool init = true;
+    static FXColor bordercolor, shadecolor, shadowcolor;
+
+    FXPoint bordershade[16] =
+    {
+        FXPoint(x, y + 1), FXPoint(x + 1, y), FXPoint(x + 1, y + 2), FXPoint(x + 2, y + 1),
+        FXPoint(x + w - 2, y), FXPoint(x + w - 1, y + 1), FXPoint(x + w - 3, y + 1),
+        FXPoint(x + w - 2, y + 2), FXPoint(x, y + h - 2), FXPoint(x + 1, y + h - 1),
+        FXPoint(x + 1, y + h - 3), FXPoint(x + 2, y + h - 2),
+        FXPoint(x + w - 1, y + h - 2), FXPoint(x + w - 2, y + h - 1),
+        FXPoint(x + w - 2, y + h - 3), FXPoint(x + w - 3, y + h - 2)
+    };
+    FXPoint bordercorners[4] =
+    {
+        FXPoint(x + 1, y + 1), FXPoint(x + 1, y + h - 2), FXPoint(x + w - 2, y + 1),
+        FXPoint(x + w - 2, y + h - 2)
+    };
+
+    if (init)
+    {
+        FXuint rk = FXREDVAL(backColor);
+        FXuint gk = FXGREENVAL(backColor);
+        FXuint bk = FXBLUEVAL(backColor);
+
+        bordercolor = borderColor;
+        FXuint rb = FXREDVAL(bordercolor);
+        FXuint gb = FXGREENVAL(bordercolor);
+        FXuint bb = FXBLUEVAL(bordercolor);
+
+        // Dark theme
+        if ((rk + gk + bk) / 3 < DARK_COLOR_THRESHOLD)
+        {
+            shadecolor = FXRGB(FXMIN(1.1 * rk, 255), FXMIN(1.1 * gk, 255), FXMIN(1.1 * bk, 255));
+            shadowcolor = FXRGB(FXMIN(1.1 * rb, 255), FXMIN(1.1 * gb, 255), FXMIN(1.1 * bb, 255));
+        }
+        else // Light theme
+        {
+            shadecolor = FXRGB(0.9 * rk, 0.9 * gk, 0.9 * bk);
+            shadowcolor = FXRGB(0.9 * rb, 0.9 * gb, 0.9 * bb);
+        }
+
+        init = false;
+    }
+
+    if ((0 < w) && (0 < h))
+    {
+        // Rectangle with rounded corners
+        // Draw the 4 edges
+        dc.setForeground(bordercolor);
+        dc.drawRectangle(x + w - 1, y + 2, 0, h - 5);   // right
+        dc.drawRectangle(x, y + 2, 0, h - 5);           // left
+        dc.drawRectangle(x + 2, y, w - 5, 0);           // up
+        dc.drawRectangle(x + 2, y + h - 1, w - 5, 0);   // down
+
+        // Draw the 4 rounded corners (with shade)
+        dc.setForeground(shadowcolor);
+        dc.drawPoints(bordercorners, 4);
+        dc.setForeground(shadecolor);
+        dc.drawPoints(bordershade, 16);
+    }
+}
 
 //
 // Hack of FXMenuRadio

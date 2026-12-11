@@ -159,9 +159,9 @@ public:
                 FXint range[2]; FXint &pos; FXint &incr; FXint &delta; FXint &headpos; FXint &headsize; FXint &slotsize; FXColor &slotColor; FXint &dragpoint;
             };
             virtual void paintSlider(CSl_s c);
-            void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h);
-            void drawHorzTicks(CSl_s c, FXint, FXint y, FXint, FXint);
-            void drawVertTicks(CSl_s c, FXint x, FXint, FXint, FXint);
+            virtual void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h);
+            virtual void drawHorzTicks(CSl_s c, FXint, FXint y, FXint, FXint);
+            virtual void drawVertTicks(CSl_s c, FXint x, FXint, FXint, FXint);
             
         #define _TE_MenuCaption_VARS { _TE_Window_VARS }, label, icon, font, hotoff, textColor, selbackColor, seltextColor, hiliteColor, shadowColor
         struct CMC_s : CW_s { // menu caption
@@ -349,31 +349,31 @@ public:
 
 class ModernEngine : public ThemeEngine {
 public:
-    using ThemeEngine::drawGrooveRectangle;
-    using ThemeEngine::drawRaisedRectangle;
-    virtual void paintButton(CB_s c);
-    virtual void paintLabel(CL_s c);
-    virtual void paintCheckButton(CCB_s c);
-    virtual void paintTextField(CTF_s c);
-    virtual void paintToggleButton(CTB_s c);
-    virtual void paintScrollBar(CSB_s c);
-    virtual void paintMenuTitle(CMT_s c);
-    virtual void paintRadioButton(CRB_s c);
-    virtual void paintMenuButton(CMB_s c);
-    virtual void paintArrowButton(CAB_s c);
-    virtual void drawProgressBarInterior(CPB_s c);
-    virtual void paintProgressBar(CPB_s c);
-    virtual void paintMenuRadio(CMR_s c);
-    virtual void paintMenuCheck(CMCh_s c);
-    virtual void paintHeaderItem(CHI_s c);
-    virtual void paintMenuSeparator(CMS_s c);
-    virtual void paintTabItem(CTI_s c);
-    virtual void paintToolBarGrip(CTBG_s c);
-    virtual void paintSeparator(CS_s c);
-    virtual void paintMenuCommand(CMCo_s c);
-    virtual void paintGroupBox(CGB_s c);
-    virtual void paintDragCorner(CDC_s c);
-    virtual void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h);
-    virtual void paintSlider(CSl_s c);
-    virtual void paintOptionMenu(COM_s c);
+    void paintButton(CB_s c) override;
+    void paintLabel(CL_s c) override;
+    void paintCheckButton(CCB_s c) override;
+    void paintTextField(CTF_s c) override;
+    void paintToggleButton(CTB_s c) override;
+    void paintScrollBar(CSB_s c) override;
+    void paintMenuTitle(CMT_s c) override;
+    void paintRadioButton(CRB_s c) override;
+    void paintMenuButton(CMB_s c) override;
+    void paintArrowButton(CAB_s c) override;
+    void drawProgressBarInterior(CPB_s c) override;
+    void paintProgressBar(CPB_s c) override;
+    void paintMenuRadio(CMR_s c) override;
+    void paintMenuCheck(CMCh_s c) override;
+    void paintHeaderItem(CHI_s c) override;
+    void paintMenuSeparator(CMS_s c) override;
+    void paintTabItem(CTI_s c) override;
+    void paintToolBarGrip(CTBG_s c) override;
+    void paintSeparator(CS_s c) override;
+    void paintMenuCommand(CMCo_s c) override;
+    void paintGroupBox(CGB_s c) override;
+    void drawGrooveRectangle(CF_s c, FXint x, FXint y, FXint w, FXint h) override;
+    void drawGrooveRectangle(CP_s c, FXint x, FXint y, FXint w, FXint h) override;
+    void paintDragCorner(CDC_s c) override;
+    void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h) override;
+    void paintSlider(CSl_s c) override;
+    void paintOptionMenu(COM_s c) override;
 };
