@@ -9,9 +9,11 @@
 #include "ThemeEngine.h"
 
 static GtkWidget* window;
+static GtkWidget* fixed;
 static GtkWidget* button;
 static GtkWidget* entry;
-static GtkWidget* fixed;
+static GtkWidget* check_button;
+static GtkWidget* radio_button;
 
 class FXDCWindowExpose : public FXDCWindow {
 public: FXID id() { return surface->id(); }
@@ -27,12 +29,17 @@ static void init_engine() {
 	fixed = gtk_fixed_new();
     button = gtk_button_new();
     entry = gtk_entry_new();
+    check_button = gtk_check_button_new();
+    radio_button = gtk_radio_button_new(NULL);
 	gtk_container_add(GTK_CONTAINER(window), fixed);
     gtk_container_add(GTK_CONTAINER(fixed), button);
     gtk_container_add(GTK_CONTAINER(fixed), entry);
+    gtk_container_add(GTK_CONTAINER(fixed), check_button);
     gtk_widget_realize(window);
     gtk_widget_realize(button);
     gtk_widget_realize(entry);
+    gtk_widget_realize(check_button);
+    gtk_widget_realize(radio_button);
 
 	init = true;
 }
@@ -62,39 +69,20 @@ void Gtk2Engine::paintButton(CB_s c)
     paintWindow(c);
 
     // paint button
-	if (c.enabled && c.underCursor && (c.state == STATE_DOWN))
-	{
-		// pressed
-	    gtk_paint_box(style, drawable, GTK_STATE_ACTIVE, GTK_SHADOW_IN, NULL, button, "button",
-	    	c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-	}
-	else
-	{
-		if (c.underCursor || !(c.options & BUTTON_TOOLBAR))
-		{
-			if (c.enabled)
-			{
-				if (c.underCursor)
-				{
-					// highlighted
-					gtk_paint_box(style, drawable, GTK_STATE_PRELIGHT, GTK_SHADOW_OUT, NULL, button, "button",
-						c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-				}
-				else
-				{
-					// normal
-					gtk_paint_box(style, drawable, GTK_STATE_NORMAL, GTK_SHADOW_OUT, NULL, button, "button",
-						c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-				}
-			}
-			else
-			{
-				// disabled
-				gtk_paint_box(style, drawable, GTK_STATE_INSENSITIVE, GTK_SHADOW_OUT, NULL, button, "button",
-					c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-			}
-		}
-	}
+    GtkShadowType shadow = GTK_SHADOW_OUT;
+    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+    if (c.underCursor) state = GTK_STATE_PRELIGHT;
+    if (c.state == STATE_DOWN)
+    {
+    	state = GTK_STATE_ACTIVE;
+    	shadow = GTK_SHADOW_IN;
+    }
+
+    if ((c.underCursor && c.enabled) || !(c.options & BUTTON_TOOLBAR))
+	    gtk_paint_box(style, drawable, state, shadow, NULL, button, "button",
+	    		c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
+    if (c.focused)
+    	gtk_paint_focus(style, drawable, state, NULL, button, "button", 0, 0, c.width, c.height);
 
     gdk_flush();
     gtk_style_detach(style);
@@ -134,6 +122,22 @@ void Gtk2Engine::paintButton(CB_s c)
     }
 }
 
+void Gtk2Engine::drawCursor(CTF_s c, FXuint _state)
+{
+	static FXbool blink = true;
+	paintTextField(c);
+    // Draw caret
+    if (blink && (_state^c.flags)&FLAG_CARET)
+    {
+        int xx = coord(c, c.cursor) - 1;
+        c.dc.setForeground(c.cursorColor);
+        c.dc.fillRectangle(xx, c.padtop + c.border, 1, c.height - c.padbottom - c.padtop - (c.border << 1));
+        c.dc.fillRectangle(xx - 2, c.padtop + c.border, 5, 1);
+        c.dc.fillRectangle(xx - 2, c.height - c.border - c.padbottom - 1, 5, 1);
+    }
+    blink = !blink;
+}
+
 void Gtk2Engine::paintTextField(CTF_s c)
 {
     FXDCWindowExpose* dc = static_cast<FXDCWindowExpose*>(&c.dc);
@@ -144,14 +148,89 @@ void Gtk2Engine::paintTextField(CTF_s c)
     paintWindow(c);
 
     // entry
-    if (c.enabled)
-	    gtk_paint_box(style, drawable, GTK_STATE_NORMAL, GTK_SHADOW_IN, NULL, entry, "entry",
-	    	0, 0, c.width, c.height);
-	else
-	    gtk_paint_box(style, drawable, GTK_STATE_INSENSITIVE, GTK_SHADOW_NONE, NULL, entry, "entry",
-	    	0, 0, c.width, c.height);
+    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+    if (c.underCursor) state = GTK_STATE_PRELIGHT;
+    gtk_paint_box(style, drawable, state, GTK_SHADOW_IN, NULL, entry, "entry",
+    	0, 0, c.width, c.height);
+    if (c.focused)
+    	gtk_paint_focus(style, drawable, state, NULL, entry, "entry", 0, 0, c.width, c.height);
     gdk_flush();
     gtk_style_detach(style);
 
     drawTextRange(c, 0, c.contents.length());
+}
+
+void Gtk2Engine::paintCheckButton(CCB_s c)
+{
+    FXDCWindowExpose* dc = static_cast<FXDCWindowExpose*>(&c.dc);
+    init_engine();
+    GdkDrawable* drawable = gdk_window_foreign_new(dc->id());
+    GtkStyle* style = gtk_style_attach(check_button->style, drawable);
+    int tx, is;
+	gtk_widget_style_get (radio_button, "indicator-size", &tx, NULL);
+	gtk_widget_style_get (radio_button, "indicator-spacing", &is, NULL);
+
+    paintWindow(c);
+
+    // check button
+    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+    if (c.underCursor) state = GTK_STATE_PRELIGHT;
+    switch (c.check) {
+    case false:
+		gtk_paint_check(style, drawable, state, GTK_SHADOW_OUT, NULL, check_button, "checkbutton", is, is, c.width, c.height); break;
+	case true:
+		gtk_paint_check(style, drawable, state, GTK_SHADOW_IN, NULL, check_button, "checkbutton", is, is, c.width, c.height); break;
+	case MAYBE:
+		gtk_paint_check(style, drawable, state, GTK_SHADOW_ETCHED_IN, NULL, check_button, "checkbutton", is, is, c.width, c.height); break;
+    }
+    if (c.focused)
+    	gtk_paint_focus(style, drawable, state, NULL, check_button, "checkbutton", 0, 0, c.width, c.height);
+
+
+    gdk_flush();
+
+    // Text
+    if (!c.label.empty())
+    {
+        dc->setFont(c.font);
+        dc->setForeground(c.textColor);
+        drawLabel(c, tx, 0, c.width, c.height);
+    }
+}
+
+void Gtk2Engine::paintRadioButton(CRB_s c)
+{
+    FXDCWindowExpose* dc = static_cast<FXDCWindowExpose*>(&c.dc);
+    init_engine();
+    GdkDrawable* drawable = gdk_window_foreign_new(dc->id());
+    GtkStyle* style = gtk_style_attach(check_button->style, drawable);
+    int tx, is;
+	gtk_widget_style_get (radio_button, "indicator-size", &tx, NULL);
+	gtk_widget_style_get (radio_button, "indicator-spacing", &is, NULL);
+
+    paintWindow(c);
+
+    // radio button
+    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+    if (c.underCursor) state = GTK_STATE_PRELIGHT;
+    switch (c.check) {
+    case false:
+		gtk_paint_option(style, drawable, state, GTK_SHADOW_OUT, NULL, radio_button, "radiobutton", is, is, c.width, c.height); break;
+	case true:
+		gtk_paint_option(style, drawable, state, GTK_SHADOW_IN, NULL, radio_button, "radiobutton", is, is, c.width, c.height); break;
+	case MAYBE:
+		gtk_paint_option(style, drawable, state, GTK_SHADOW_ETCHED_IN, NULL, radio_button, "radiobutton", is, is, c.width, c.height); break;
+    }
+    if (c.focused)
+    	gtk_paint_focus(style, drawable, state, NULL, radio_button, "radiobutton", 0, 0, c.width, c.height);
+
+    gdk_flush();
+
+    // Text
+    if (!c.label.empty())
+    {
+        dc->setFont(c.font);
+        dc->setForeground(c.textColor);
+        drawLabel(c, tx, 0, c.width, c.height);
+    }
 }

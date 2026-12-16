@@ -113,6 +113,7 @@ public:
             virtual void drawTextRange(CTF_s c,FXint fm,FXint to);
             virtual void drawTextFragment(CTF_s c,FXint x,FXint y,FXint fm,FXint to);
             virtual void drawPWDTextFragment(CTF_s c,FXint x,FXint y,FXint fm,FXint to);
+            virtual void drawCursor(CTF_s c,FXuint _state);
             virtual FXint coord(CTF_s &c, FXint i);
 
             #define _TE_DockHandler_VARS { _TE_Frame_VARS }
@@ -389,4 +390,7 @@ public:
     void paintWindow(CW_s c) override;
     void paintButton(CB_s c) override;
     void paintTextField(CTF_s c) override;
+    void drawCursor(CTF_s c, FXuint _state) override;
+    void paintCheckButton(CCB_s c) override;
+    void paintRadioButton(CRB_s c) override;
 };

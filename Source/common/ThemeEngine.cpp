@@ -3198,6 +3198,59 @@ void ThemeEngine::drawTextRange(CTF_s c,FXint fm,FXint to){
     }
   }
 
+void ThemeEngine::drawCursor(CTF_s c,FXuint _state){
+  FXint cl,ch,xx,xlo,xhi;
+  if((_state^flags)&FLAG_CARET){
+    if(1){
+      FXASSERT(0<=cursor && cursor<=contents.length());
+      FXASSERT(0<=anchor && anchor<=contents.length());
+      xx=coord(c,cursor)-1;
+
+      // Clip rectangle around cursor
+      xlo=FXMAX(xx-2,border);
+      xhi=FXMIN(xx+3,width-border);
+
+      // Cursor can overhang padding but not borders
+      dc.setClipRectangle(xlo,border,xhi-xlo,height-(border<<1));
+
+      // Draw I beam
+      if(_state&FLAG_CARET){
+
+        // Draw I-beam
+        dc.setForeground(cursorColor);
+        dc.fillRectangle(xx,padtop+border,1,height-padbottom-padtop-(border<<1));
+        dc.fillRectangle(xx-2,padtop+border,5,1);
+        dc.fillRectangle(xx-2,height-border-padbottom-1,5,1);
+        }
+
+      // Erase I-beam
+      else{
+
+        // Erase I-beam, plus the text immediately surrounding it
+        dc.setForeground(backColor);
+        dc.fillRectangle(xx-2,border,5,height-(border<<1));
+
+        // Draw two characters before and after cursor
+        cl=ch=cursor;
+        if(0<cl){
+          cl=contents.dec(cl);
+          if(0<cl){
+            cl=contents.dec(cl);
+            }
+          }
+        if(ch<contents.length()){
+          ch=contents.inc(ch);
+          if(ch<contents.length()){
+            ch=contents.inc(ch);
+            }
+          }
+        drawTextRange(c,cl,ch);
+        }
+      }
+    flags^=FLAG_CARET;
+    }
+  }
+
 void ThemeEngine::drawScrollBarButton(CSB_s c,FXint x,FXint y,FXint w,FXint h, FXbool _down){
   dc.setForeground(backColor);
   dc.fillRectangle(x+2,y+2,w-4,h-4);

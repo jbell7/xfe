@@ -42,6 +42,13 @@ _TE_REDEF_PAINT(OptionMenu)
 _TE_REDEF_PAINT(7Segment)
 _TE_REDEF_PAINT(Dial)
 
+void FXTextField::drawCursor(FXuint state)
+{
+    FXDCWindow dc(this);
+    FXEvent* ev = NULL;
+    te.drawCursor({ _TE_TextField_VARS }, state);
+}
+
 // FXTreeList uses a private linked list in FXTreeItem
 long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)
 {
