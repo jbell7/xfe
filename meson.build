@@ -10,7 +10,7 @@ deps = [
 	dependency('gl'), dependency('glx'), dependency('glu'),
 	dependency('libpng'), dependency('libjpeg'), dependency('libtiff-4'),
 	dependency('zlib'), dependency('bzip2'),
-	dependency('cups')
+	dependency('cups'), dependency('gtk+-2.0')
 ]
 inc = [ include_directories('Include/'), include_directories('Include/fox-1.6') ]
 def = [
@@ -49,6 +49,9 @@ check_functions = [
 	['inotify_init1', 'sys/inotify.h', '#include<sys/inotify.h>'],
 	['alloca', 'alloca.h', '#include<alloca.h>'],
 ]
+
+themeengine = [ 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp', 'Source/common/Gtk2Engine.cpp' ]
+st = [ 'Source/st/x.c', 'Source/st/st.c' ]
 
 foreach f : check_functions
     if cc.has_header(f[1]) and cc.has_function(f[0], prefix: f[2])
@@ -163,10 +166,10 @@ fox = library('FOX-1.6', [
 	install: true
 )
 
-executable('zoo', [
+executable('zoo', themeengine + st +
+	[
 		'Source/zoo/Zoo.cpp',
 		'Source/common/icons.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp', 'Source/common/startupnotification.cpp',
-		'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
 	dependencies: deps,
@@ -177,11 +180,12 @@ executable('zoo', [
 executable('xfe-automount', 'Source/automount/xfe-automount.cpp',
 	dependencies: dependency('udisks2'), include_directories: inc, install: true)
 
-executable('xfe', [
+executable('xfe', themeengine + st +
+	[
 	'Source/xfe/main.cpp', 'Source/xfe/XFileExplorer.cpp', 'Source/xfe/File.cpp', 'Source/xfe/FilePanel.cpp',
 	'Source/xfe/DirPanel.cpp', 'Source/xfe/KeyBindings.cpp', 'Source/xfe/Properties.cpp', 'Source/xfe/RenameDialog.cpp',
 	'Source/xfe/MessageBox.cpp', 'Source/xfe/SearchPanel.cpp', 'Source/xfe/SearchWindow.cpp',
-	'Source/xfe/Preferences.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp',
+	'Source/xfe/Preferences.cpp',
 	'Source/common/icons.cpp', 'Source/common/ArchInputDialog.cpp', 'Source/common/BookmarkDialog.cpp',
 	'Source/common/BrowseInputDialog.cpp', 'Source/common/ColorSelector.cpp', 'Source/common/ComboBox.cpp',
 	'Source/common/CommandWindow.cpp', 'Source/common/ConnectDialog.cpp', 'Source/common/DialogBox.cpp',
@@ -192,7 +196,6 @@ executable('xfe', [
 	'Source/common/OverwriteBox.cpp', 'Source/common/PathLinker.cpp', 'Source/common/Places.cpp',
 	'Source/common/StringList.cpp', 'Source/common/TabButtons.cpp', 'Source/common/TextLabel.cpp',
 	'Source/common/TextWindow.cpp',  'Source/common/xfeutils.cpp',
-	'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
 	dependencies: deps,
@@ -201,16 +204,16 @@ executable('xfe', [
 	install: true
 )
 
-executable('xfw', [
+executable('xfw', themeengine + st +
+	[
 	'Source/xfw/XFileWrite.cpp', 'Source/xfw/WriteWindow.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
-	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp',
+	'Source/common/icons.cpp',
 	'Source/common/startupnotification.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp',
 	'Source/common/ColorSelector.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp',
 	'Source/common/DirHistBox.cpp', 'Source/common/DirList.cpp', 'Source/common/FileDialog.cpp',
 	'Source/common/FileDict.cpp', 'Source/common/FileList.cpp', 'Source/common/FontDialog.cpp', 'Source/common/HistInputDialog.cpp',
 	'Source/common/IconList.cpp', 'Source/common/InputDialog.cpp', 'Source/common/OverwriteBox.cpp',
 	'Source/common/PathLinker.cpp', 'Source/common/StringList.cpp', 'Source/common/TextLabel.cpp',
-	'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
 	dependencies: deps,
@@ -219,15 +222,15 @@ executable('xfw', [
 	install: true
 )
 
-executable('xfi', [
+executable('xfi', themeengine + st +
+	[
 	'Source/xfi/XFileImage.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
 	'Source/common/startupnotification.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp',
 	'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp', 'Source/common/DirList.cpp', 'Source/common/DirHistBox.cpp',
 	'Source/common/FileDialog.cpp', 'Source/common/FileDict.cpp', 'Source/common/FileList.cpp',
 	'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/InputDialog.cpp',
 	'Source/common/OverwriteBox.cpp', 'Source/common/PathLinker.cpp', 'Source/common/StringList.cpp',
-	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp', 'Source/common/TextLabel.cpp',
-	'Source/st/x.c', 'Source/st/st.c'
+	'Source/common/icons.cpp', 'Source/common/TextLabel.cpp',
 	],
 	include_directories: inc,
 	dependencies: deps,
@@ -236,15 +239,15 @@ executable('xfi', [
 	install: true
 )
 
-executable('xfa', [
+executable('xfa', themeengine + st +
+	[
 	'Source/xfa/XFileArchive.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
-	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp', 'Source/common/startupnotification.cpp',
+	'Source/common/icons.cpp', 'Source/common/startupnotification.cpp',
 	'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp',
 	'Source/common/DirHistBox.cpp', 'Source/common/DirList.cpp', 'Source/common/FileDialog.cpp',
 	'Source/common/FileDict.cpp', 'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp',
 	'Source/common/InputDialog.cpp', 'Source/common/OverwriteBox.cpp', 'Source/common/PathLinker.cpp',
 	'Source/common/StringList.cpp', 'Source/common/TextLabel.cpp',
-	'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
 	dependencies: deps,
@@ -253,12 +256,12 @@ executable('xfa', [
 	install: true
 )
 
-executable('calculator', [
+executable('calculator', themeengine + st +
+	[
 	'Source/calculator/main.cpp', 'Source/calculator/Calculator.cpp',
 	'Source/calculator/help.cpp', 'Source/calculator/HelpWindow.cpp', 'Source/calculator/Preferences.cpp',
-	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp',
+	'Source/common/icons.cpp',
 	'Source/common/xfeutils.cpp',
-	'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
 	dependencies: deps,
@@ -267,16 +270,16 @@ executable('calculator', [
 	install: true
 )
 
-executable('shutterbug', [
+executable('shutterbug', themeengine + st +
+	[
 	'Source/shutterbug/ShutterBug.cpp', 'Source/shutterbug/Snapper.cpp',
-	'Source/common/icons.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp',
+	'Source/common/icons.cpp',
 	'Source/common/xfeutils.cpp',
 	'Source/common/FileDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DialogBox.cpp', 'Source/common/FileDict.cpp',
 	'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DirList.cpp',
 	'Source/xfe/MessageBox.cpp', 'Source/common/TextLabel.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/OverwriteBox.cpp',
 	'Source/common/InputDialog.cpp', 'Source/common/DirHistBox.cpp', 'Source/common/ComboBox.cpp', 'Source/xfe/File.cpp',
 	'Source/common/PathLinker.cpp', 'Source/common/StringList.cpp', 'Source/common/startupnotification.cpp',
-	'Source/st/x.c', 'Source/st/st.c'
 	],
 	include_directories: inc,
 	dependencies: deps,

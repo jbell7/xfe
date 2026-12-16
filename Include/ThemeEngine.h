@@ -162,6 +162,12 @@ public:
             virtual void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h);
             virtual void drawHorzTicks(CSl_s c, FXint, FXint y, FXint, FXint);
             virtual void drawVertTicks(CSl_s c, FXint x, FXint, FXint, FXint);
+
+            #define _TE_Dial_VARS { _TE_Frame_VARS }, { range[0], range[1] }, notchColor, notchangle, notchspacing, notchoffset, dragpoint, dragpos, incr
+            struct CD_s : CF_s {
+                FXint range[2]; FXColor &notchColor; FXint &notchangle; FXint &notchspacing; FXint &notchoffset; FXint &dragpoint; FXint &dragpos; FXint &incr;
+            };
+            virtual void paintDial(CD_s c);
             
         #define _TE_MenuCaption_VARS { _TE_Window_VARS }, label, icon, font, hotoff, textColor, selbackColor, seltextColor, hiliteColor, shadowColor
         struct CMC_s : CW_s { // menu caption
@@ -376,4 +382,11 @@ public:
     void drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h) override;
     void paintSlider(CSl_s c) override;
     void paintOptionMenu(COM_s c) override;
+};
+
+class Gtk2Engine : public ThemeEngine {
+public:
+    void paintWindow(CW_s c) override;
+    void paintButton(CB_s c) override;
+    void paintTextField(CTF_s c) override;
 };

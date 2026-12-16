@@ -4,7 +4,7 @@
 
 #include "ThemeEngine.h"
 
-static ModernEngine te;
+static Gtk2Engine te;
 
 // Integer UI scaling factor
 extern FXint scaleint;
@@ -40,6 +40,7 @@ _TE_REDEF_PAINT(Slider)
 _TE_REDEF_PAINT(Option)
 _TE_REDEF_PAINT(OptionMenu)
 _TE_REDEF_PAINT(7Segment)
+_TE_REDEF_PAINT(Dial)
 
 // FXTreeList uses a private linked list in FXTreeItem
 long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)

@@ -24,6 +24,8 @@
 #define MENUGLYPH_WIDTH  10
 #define MENUGLYPH_HEIGHT 5
 
+#define NUMSIDECOLORS 16
+
 #define dc c.dc
 #define ev c.ev
 #define font c.font
@@ -97,6 +99,9 @@
 #define cellwidth c.cellwidth
 #define cellheight c.cellheight
 #define thickness c.thickness
+#define notchColor c.notchColor
+#define notchangle c.notchangle
+#define notchspacing c.notchspacing
 
 const FXuint segm[] = {
     0x0000,         // 20   SPACE
@@ -2312,6 +2317,207 @@ void ThemeEngine::paint7Segment(C7_s c){
     dc.setForeground(textColor);
     drawCells(c,tx,ty,cw,ch);
     }
+  }
+
+void ThemeEngine::paintDial(CD_s c){
+  const FXdouble fac=0.5*PI/((FXdouble)(NUMSIDECOLORS-1));
+  FXint i,size,u,d,lu,ld,t,r,fm,to,off,ang;
+  FXuint rmax,gmax,bmax,red,green,blue;
+  FXint lt,rt,tp,bm;
+  FXdouble mid,tmp;
+
+  // Paint background
+  dc.setForeground(backColor);
+  dc.fillRectangle(0,0,width,height);
+
+  off=(notchangle+3600)%notchspacing;
+  fm=off/notchspacing;
+  to=(off+1800-notchspacing+1)/notchspacing;
+
+  // Rectangle of dial
+  lt=border+padleft+1;
+  rt=width-border-padright-2;
+  tp=border+padtop+1;
+  bm=height-border-padbottom-2;
+
+  // Colors for sides
+  rmax=(126*FXREDVAL(backColor))/100;
+  gmax=(126*FXGREENVAL(backColor))/100;
+  bmax=(126*FXBLUEVAL(backColor))/100;
+  rmax=FXMIN(rmax,255);
+  gmax=FXMIN(gmax,255);
+  bmax=FXMIN(bmax,255);
+
+  // Horizontal dial
+  if(options&DIAL_HORIZONTAL){
+    size=rt-lt;
+    r=size/2-1;
+    mid=0.5*(lt+rt);
+    for(i=fm; i<=to; i++){
+      ang=i*notchspacing+off;
+      t=(FXint)(mid-r*cos(0.1*DTOR*ang));
+      if((options&DIAL_HAS_NOTCH) && (ang+3600)%3600==notchangle){
+        dc.setForeground(hiliteColor);
+        dc.drawLine(t-1,tp,t-1,bm);
+        dc.setForeground(notchColor);
+        dc.drawLine(t,tp,t,bm);
+        dc.drawLine(t+1,tp,t+1,bm);
+        dc.setForeground(borderColor);
+        dc.drawLine(t+2,tp,t+2,bm);
+        }
+      else{
+        if(ang<200){
+          dc.setForeground(shadowColor);
+          dc.drawLine(t,tp,t,bm);
+          dc.setForeground(borderColor);
+          dc.drawLine(t+1,tp,t+1,bm);
+          }
+        else if(ang<300){
+          dc.setForeground(borderColor);
+          dc.drawLine(t,tp,t,bm);
+          }
+        else if(ang<600){
+          dc.setForeground(hiliteColor);
+          dc.drawLine(t,tp,t,bm);
+          dc.setForeground(borderColor);
+          dc.drawLine(t+1,tp,t+1,bm);
+          }
+        else if(ang<1200){
+          dc.setForeground(hiliteColor);
+          dc.drawLine(t-1,tp,t-1,bm);
+          dc.drawLine(t,tp,t,bm);
+          dc.setForeground(borderColor);
+          dc.drawLine(t+1,tp,t+1,bm);
+          }
+        else if(ang<1500){
+          dc.setForeground(hiliteColor);
+          dc.drawLine(t,tp,t,bm);
+          dc.setForeground(borderColor);
+          dc.drawLine(t+1,tp,t+1,bm);
+          }
+        else if(ang<1600){
+          dc.setForeground(borderColor);
+          dc.drawLine(t,tp,t,bm);
+          }
+        else{
+          dc.setForeground(shadowColor);
+          dc.drawLine(t,tp,t,bm);
+          dc.setForeground(borderColor);
+          dc.drawLine(t-1,tp,t-1,bm);
+          }
+        }
+      }
+    dc.drawLine(lt,tp,lt,bm);
+    dc.drawLine(rt,tp,rt,bm);
+    lu=lt;
+    ld=rt;
+    for(i=0; i<NUMSIDECOLORS; i++){
+      tmp=r*cos(fac*i);
+      u=(FXint)(mid-tmp);
+      d=(FXint)(mid+tmp);
+      red=(rmax*i)/(NUMSIDECOLORS-1);
+      green=(gmax*i)/(NUMSIDECOLORS-1);
+      blue=(bmax*i)/(NUMSIDECOLORS-1);
+      dc.setForeground(FXRGB(red,green,blue));
+      dc.drawLine(lu,tp,u,tp);
+      dc.drawLine(ld,tp,d,tp);
+      dc.drawLine(lu,bm,u,bm);
+      dc.drawLine(ld,bm,d,bm);
+      lu=u;
+      ld=d;
+      }
+    dc.drawLine(lu,tp,ld,tp);
+    dc.drawLine(lu,bm,ld,bm);
+    }
+
+  // Vertical dial
+  else{
+    size=bm-tp;
+    r=size/2-1;
+    mid=0.5*(tp+bm);
+    for(i=fm; i<=to; i++){
+      ang=i*notchspacing+off;
+      t=(FXint)(mid+r*cos(0.1*DTOR*ang));
+      if((options&DIAL_HAS_NOTCH) && (ang+3600)%3600==notchangle){
+        dc.setForeground(hiliteColor);
+        dc.drawLine(lt,t-1,rt,t-1);
+        dc.setForeground(notchColor);
+        dc.drawLine(lt,t,rt,t);
+        dc.drawLine(lt,t+1,rt,t+1);
+        dc.setForeground(borderColor);
+        dc.drawLine(lt,t+2,rt,t+2);
+        }
+      else{
+        if(ang<200){
+          dc.setForeground(borderColor);
+          dc.drawLine(lt,t,rt,t);
+          dc.setForeground(shadowColor);
+          dc.drawLine(lt,t-1,rt,t-1);
+          }
+        else if(ang<300){
+          dc.setForeground(borderColor);
+          dc.drawLine(lt,t,rt,t);
+          }
+        else if(ang<600){
+          dc.setForeground(hiliteColor);
+          dc.drawLine(lt,t,rt,t);
+          dc.setForeground(borderColor);
+          dc.drawLine(lt,t+1,rt,t+1);
+          }
+        else if(ang<1200){
+          dc.setForeground(hiliteColor);
+          dc.drawLine(lt,t-1,rt,t-1);
+          dc.drawLine(lt,t,rt,t);
+          dc.setForeground(borderColor);
+          dc.drawLine(lt,t+1,rt,t+1);
+          }
+        else if(ang<1500){
+          dc.setForeground(hiliteColor);
+          dc.drawLine(lt,t,rt,t);
+          dc.setForeground(borderColor);
+          dc.drawLine(lt,t+1,rt,t+1);
+          }
+        else if(ang<1600){
+          dc.setForeground(borderColor);
+          dc.drawLine(lt,t,rt,t);
+          }
+        else{
+          dc.setForeground(borderColor);
+          dc.drawLine(lt,t,rt,t);
+          dc.setForeground(shadowColor);
+          dc.drawLine(lt,t+1,rt,t+1);
+          }
+        }
+      }
+    dc.drawLine(lt,tp,rt,tp);
+    dc.drawLine(lt,bm,rt,bm);
+    lu=tp;
+    ld=bm;
+    for(i=0; i<NUMSIDECOLORS; i++){
+      tmp=r*cos(fac*i);
+      u=(FXint)(mid-tmp);
+      d=(FXint)(mid+tmp);
+      red=(rmax*i)/(NUMSIDECOLORS-1);
+      green=(gmax*i)/(NUMSIDECOLORS-1);
+      blue=(bmax*i)/(NUMSIDECOLORS-1);
+      dc.setForeground(FXRGB(red,green,blue));
+      dc.drawLine(lt,lu,lt,u);
+      dc.drawLine(lt,ld,lt,d);
+      dc.drawLine(rt,lu,rt,u);
+      dc.drawLine(rt,ld,rt,d);
+      lu=u;
+      ld=d;
+      }
+    dc.drawLine(lt,lu,lt,ld);
+    dc.drawLine(rt,lu,rt,ld);
+    }
+
+  // Border
+  drawFrame(c,0,0,width,height);
+
+  // Inner rectangle
+  dc.setForeground(shadowColor);
+  dc.drawRectangle(lt-1,tp-1,rt-lt+2,bm-tp+2);
   }
 
 // draw functions

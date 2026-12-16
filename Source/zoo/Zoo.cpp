@@ -2,6 +2,7 @@
 #include <fx.h>
 #include <fxkeys.h>
 #include "FX7Segment.h"
+#include "FXDial.h"
 #include "FXObject.h"
 #include "fxdefs.h"
 #include "startupnotification.h"
@@ -170,6 +171,8 @@ public:
 
 		clock = new FX7Segment(vframe, FXSystem::time("%R", FXSystem::now()));
 		getApp()->addTimeout(this, ID_CLOCK);
+
+		new FXDial(vframe);
 	}
 };
 
