@@ -9,6 +9,30 @@ static Gtk2Engine te;
 // Integer UI scaling factor
 extern FXint scaleint;
 
+// repaint widgets on mouseover
+
+long FXButton::onEnter(FXObject* sender, FXSelector sel, void* ptr)
+{
+    FXLabel::onEnter(sender, sel, ptr);
+    if (isEnabled())
+    {
+        if((flags&FLAG_PRESSED) && (state!=STATE_ENGAGED)) setState(STATE_DOWN);
+        update();
+    }
+    return 1;
+}
+
+long FXButton::onLeave(FXObject* sender, FXSelector sel, void* ptr)
+{
+    FXLabel::onLeave(sender, sel, ptr);
+    if (isEnabled())
+    {
+        if((flags&FLAG_PRESSED) && (state!=STATE_ENGAGED)) setState(STATE_UP);
+        update();
+    }
+    return 1;
+}
+
 // redirect onPaint() functions to the theme engine
 
 _TE_REDEF_PAINT(Window)
@@ -42,11 +66,143 @@ _TE_REDEF_PAINT(OptionMenu)
 _TE_REDEF_PAINT(7Segment)
 _TE_REDEF_PAINT(Dial)
 
+void FXFrame::drawBorderRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawBorderRectangle({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FXFrame::drawRaisedRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawRaisedRectangle({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FXFrame::drawSunkenRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawSunkenRectangle({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FXFrame::drawRidgeRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawRidgeRectangle({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FXFrame::drawGrooveRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawGrooveRectangle({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FXFrame::drawDoubleRaisedRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawGrooveRectangle({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FXFrame::drawDoubleSunkenRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawGrooveRectangle({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FXFrame::drawFrame(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawFrame({ _TE_Frame_VARS }, x, y, w, h);
+}
+
+void FX7Segment::drawCells(FXDCWindow &dc,FXint x,FXint y,FXint cw,FXint ch)
+{
+    FXEvent* ev = NULL;
+    te.drawCells({ _TE_7Segment_VARS }, x, y, cw, ch);
+}
+
+void FX7Segment::drawSegments(FXDCWindow &dc,FXint x,FXint y,FXint w,FXint h,FXuint segments)
+{
+    FXEvent* ev = NULL;
+    te.drawSegments({ _TE_7Segment_VARS }, x, y, w, h, segments);
+}
+
+void FXTextField::drawTextRange(FXDCWindow& dc,FXint fm,FXint to)
+{
+    FXEvent* ev = NULL;
+    te.drawTextRange({ _TE_TextField_VARS }, fm, to);
+}
+
+void FXTextField::drawTextFragment(FXDCWindow& dc,FXint x,FXint y,FXint fm,FXint to)
+{
+    FXEvent* ev = NULL;
+    te.drawTextFragment({ _TE_TextField_VARS }, x, y, fm, to);
+}
+
+void FXTextField::drawPWDTextFragment(FXDCWindow& dc,FXint x,FXint y,FXint fm,FXint to)
+{
+    FXEvent* ev = NULL;
+    te.drawPWDTextFragment({ _TE_TextField_VARS }, x, y, fm, to);
+}
+
 void FXTextField::drawCursor(FXuint state)
 {
     FXDCWindow dc(this);
     FXEvent* ev = NULL;
     te.drawCursor({ _TE_TextField_VARS }, state);
+}
+
+void FXProgressBar::drawInterior(FXDCWindow& dc)
+{
+    FXEvent* ev = NULL;
+    te.drawProgressBarInterior({ _TE_ProgressBar_VARS });
+}
+
+void FXSlider::drawSliderHead(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawSliderHead({ _TE_Slider_VARS }, x, y, w, h);
+}
+
+void FXSlider::drawVertTicks(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawVertTicks({ _TE_Slider_VARS }, x, y, w, h);
+}
+
+void FXSlider::drawHorzTicks(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
+{
+    FXEvent* ev = NULL;
+    te.drawHorzTicks({ _TE_Slider_VARS }, x, y, w, h);
+}
+
+void FXMenuCascade::drawTriangle(FXDCWindow& dc,FXint l,FXint t,FXint x,FXint b)
+{
+    FXEvent* ev = NULL;
+    te.drawMenuCascadeTriangle({ _TE_MenuCascade_VARS }, l, t, x, b);
+}
+
+void FXScrollBar::drawButton(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h,FXbool down)
+{
+    FXEvent* ev = NULL;
+    te.drawScrollBarButton({ _TE_ScrollBar_VARS }, x, y, w, h, down);
+}
+
+void FXScrollBar::drawRightArrow(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h,FXbool down)
+{
+    FXEvent* ev = NULL;
+    te.drawScrollBarRightArrow({ _TE_ScrollBar_VARS }, x, y, w, h, down);
+}
+
+void FXScrollBar::drawUpArrow(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h,FXbool down)
+{
+    FXEvent* ev = NULL;
+    te.drawScrollBarUpArrow({ _TE_ScrollBar_VARS }, x, y, w, h, down);
+}
+
+void FXScrollBar::drawDownArrow(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h,FXbool down)
+{
+    FXEvent* ev = NULL;
+    te.drawScrollBarDownArrow({ _TE_ScrollBar_VARS }, x, y, w, h, down);
 }
 
 // FXTreeList uses a private linked list in FXTreeItem
