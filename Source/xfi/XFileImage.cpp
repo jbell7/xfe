@@ -28,11 +28,11 @@
 #include "MessageBox.h"
 #include "FileList.h"
 #include "XFileImage.h"
+#include "SVG.h"
 
 // Add FOX hacks
 #include "foxhacks.cpp"
 #include "moderncontrols.cpp"
-
 
 // Global variables
 char** args;
@@ -192,11 +192,12 @@ const char* patterns[] =
     _("JPEG Image"), "*.jpeg",
     _("TIFF Image"), "*.tif",
     _("TIFF Image"), "*.tiff",
+    _("SVG Image"), "*.svg",
     NULL
 };
 
 
-const FXString imgpatterns = "*.gif,*.bmp,*.xpm,*.pcx,*.ico,*.rgb,*.xbm,*.tga,*.ppm,*.png,*.jpg,*.jpeg,*.tif,*.tiff";
+const FXString imgpatterns = "*.gif,*.bmp,*.xpm,*.pcx,*.ico,*.rgb,*.xbm,*.tga,*.ppm,*.png,*.jpg,*.jpeg,*.tif,*.tiff,*.svg";
 
 
 // Helper function to draw a toolbar separator
@@ -1750,6 +1751,10 @@ FXbool XFileImage::loadimage(const FXString& file)
     else if ((comparecase(ext, "tif") == 0) || (comparecase(ext, "tiff") == 0))
     {
         loaded.reset(new FXTIFImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP));
+    }
+    else if ((comparecase(ext, "svg") == 0) || (comparecase(ext, "svg") == 0))
+    {
+        loaded.reset(new SVGImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP));
     }
     else
     {

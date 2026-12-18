@@ -207,7 +207,7 @@ executable('xfe', themeengine + st +
 executable('xfw', themeengine + st +
 	[
 	'Source/xfw/XFileWrite.cpp', 'Source/xfw/WriteWindow.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
-	'Source/common/icons.cpp',
+	'Source/common/icons.cpp', 'Source/common/SVG.cpp',
 	'Source/common/startupnotification.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp',
 	'Source/common/ColorSelector.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp',
 	'Source/common/DirHistBox.cpp', 'Source/common/DirList.cpp', 'Source/common/FileDialog.cpp',
@@ -224,7 +224,7 @@ executable('xfw', themeengine + st +
 
 executable('xfi', themeengine + st +
 	[
-	'Source/xfi/XFileImage.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
+	'Source/xfi/XFileImage.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp', 'Source/common/SVG.cpp',
 	'Source/common/startupnotification.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp',
 	'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp', 'Source/common/DirList.cpp', 'Source/common/DirHistBox.cpp',
 	'Source/common/FileDialog.cpp', 'Source/common/FileDict.cpp', 'Source/common/FileList.cpp',
@@ -242,7 +242,7 @@ executable('xfi', themeengine + st +
 executable('xfa', themeengine + st +
 	[
 	'Source/xfa/XFileArchive.cpp', 'Source/xfe/File.cpp', 'Source/xfe/MessageBox.cpp',
-	'Source/common/icons.cpp', 'Source/common/startupnotification.cpp',
+	'Source/common/icons.cpp', 'Source/common/startupnotification.cpp', 'Source/common/SVG.cpp',
 	'Source/common/xfeutils.cpp', 'Source/common/ComboBox.cpp', 'Source/common/CommandWindow.cpp', 'Source/common/DialogBox.cpp',
 	'Source/common/DirHistBox.cpp', 'Source/common/DirList.cpp', 'Source/common/FileDialog.cpp',
 	'Source/common/FileDict.cpp', 'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp',
@@ -260,7 +260,7 @@ executable('calculator', themeengine + st +
 	[
 	'Source/calculator/main.cpp', 'Source/calculator/Calculator.cpp',
 	'Source/calculator/help.cpp', 'Source/calculator/HelpWindow.cpp', 'Source/calculator/Preferences.cpp',
-	'Source/common/icons.cpp',
+	'Source/common/icons.cpp', 'Source/common/SVG.cpp',
 	'Source/common/xfeutils.cpp',
 	],
 	include_directories: inc,
@@ -273,7 +273,7 @@ executable('calculator', themeengine + st +
 executable('shutterbug', themeengine + st +
 	[
 	'Source/shutterbug/ShutterBug.cpp', 'Source/shutterbug/Snapper.cpp',
-	'Source/common/icons.cpp',
+	'Source/common/icons.cpp', 'Source/common/SVG.cpp',
 	'Source/common/xfeutils.cpp',
 	'Source/common/FileDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DialogBox.cpp', 'Source/common/FileDict.cpp',
 	'Source/common/FileList.cpp', 'Source/common/HistInputDialog.cpp', 'Source/common/IconList.cpp', 'Source/common/DirList.cpp',
