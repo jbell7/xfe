@@ -19,9 +19,9 @@
 class ThemeEngine {
 public:
     // structs for passing relevant data to drawing functions
-    #define _TE_Window_VARS dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
+    #define _TE_Window_VARS getApp(), dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
     struct CW_s { // window
-        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
+        FXApp* app; FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
     };
     virtual void paintWindow(CW_s);
     
@@ -169,6 +169,12 @@ public:
                 FXint range[2]; FXColor &notchColor; FXint &notchangle; FXint &notchspacing; FXint &notchoffset; FXint &dragpoint; FXint &dragpos; FXint &incr;
             };
             virtual void paintDial(CD_s c);
+
+            #define _TE_Knob_VARS { _TE_Frame_VARS }, { range[0], range[1] }, { limits[0], limits[1] }, lineColor, pos, delta
+            struct CK_s : CF_s {
+                FXint range[2]; FXdouble limits[2]; FXColor lineColor; FXint pos; FXint delta;
+            };
+            virtual void paintKnob(CK_s c);
             
         #define _TE_MenuCaption_VARS { _TE_Window_VARS }, label, icon, font, hotoff, textColor, selbackColor, seltextColor, hiliteColor, shadowColor
         struct CMC_s : CW_s { // menu caption

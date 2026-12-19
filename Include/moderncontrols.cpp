@@ -65,6 +65,7 @@ _TE_REDEF_PAINT(Option)
 _TE_REDEF_PAINT(OptionMenu)
 _TE_REDEF_PAINT(7Segment)
 _TE_REDEF_PAINT(Dial)
+_TE_REDEF_PAINT(Knob)
 
 void FXFrame::drawBorderRectangle(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h)
 {

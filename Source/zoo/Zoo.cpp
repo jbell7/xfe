@@ -3,6 +3,7 @@
 #include <fxkeys.h>
 #include "FX7Segment.h"
 #include "FXDial.h"
+#include "FXKnob.h"
 #include "FXObject.h"
 #include "fxdefs.h"
 #include "startupnotification.h"
@@ -173,6 +174,7 @@ public:
 		getApp()->addTimeout(this, ID_CLOCK);
 
 		new FXDial(vframe);
+		new FXKnob(vframe);
 	}
 };
 

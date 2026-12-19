@@ -2520,7 +2520,82 @@ void ThemeEngine::paintDial(CD_s c){
   dc.drawRectangle(lt-1,tp-1,rt-lt+2,bm-tp+2);
   }
 
-// draw functions
+void ThemeEngine::paintKnob(CK_s c){
+  FXint xx,yy,ww,hh,cx,cy,rr,px,py,lw;
+
+  // Draw frame
+  drawFrame(c,0,0,width,height);
+
+  // Draw background
+  dc.setForeground(backColor);
+  dc.fillRectangle(border,border,width-(border<<1),height-(border<<1));
+
+  // Compute available space for knob
+  ww=width-(border<<1)-padleft-padright;
+  hh=height-(border<<1)-padtop-padbottom;
+  cx=border+padleft+(ww>>1);
+  cy=border+padtop+(hh>>1);
+
+  // Make sure the knob is round
+  rr=FXMIN(ww,hh)/2;
+
+  if(hasFocus()){
+    dc.drawFocusRectangle(cx-rr,cy-rr,rr+rr,rr+rr);
+    }
+
+  if(options&KNOB_TICKS) rr-=3;
+
+  // Knob border width
+  lw=rr/6;
+  rr-=lw;
+  xx=cx-rr;
+  yy=cy-rr;
+  FXASSERT(range[0]<=c.pos && c.pos<=range[1]);
+  FXdouble p=(((double)(c.pos-range[0])/(double)(range[1]-range[0]))*(c.limits[1]-c.limits[0])+c.limits[0])*PI;
+
+  // Draw knob
+  dc.setLineWidth(lw);
+  if(!(options&KNOB_INDICATOR)){
+    dc.setForeground(hiliteColor);
+    dc.drawArc(xx,yy,rr+rr,rr+rr,45*64,180*64);
+    dc.setForeground(shadowColor);
+    dc.drawArc(xx,yy,rr+rr,rr+rr,225*64,180*64);
+    }
+
+  // Draw indicator
+  dc.setForeground(c.lineColor);
+
+  if(!(options&KNOB_DOT)){
+    px=(FXint)(-cos(p)*rr+0.5)+cx;
+    py=(FXint)(-sin(p)*rr+0.5)+cy;
+    dc.drawLine(cx,cy,px,py);
+    }
+  else{
+    px=(FXint)(-cos(p)*(rr-lw*2)+0.5)+cx;
+    py=(FXint)(-sin(p)*(rr-lw*2)+0.5)+cy;
+    dc.fillEllipse(px-lw,py-lw,lw*2,lw*2);
+    }
+
+  // Draw ticks
+  if(options&KNOB_TICKS){
+    rr+=4;
+    p=PI*c.limits[0];
+    FXint numTicks=(range[1]-range[0])/delta;
+    FXdouble d=(c.limits[1]-c.limits[0])/numTicks;
+    numTicks++;
+    FXASSERT(numTicks<1024);        // FIXME this needs to be done differently
+    FXPoint points[1024];
+    for(FXint i=0; i<numTicks; i++){
+      px=(FXint)(-cos(p)*rr+0.5)+cx-1;
+      py=(FXint)(-sin(p)*rr+0.5)+cy-1;
+      points[i]=FXPoint(px,py);
+      p+=PI*d;
+      }
+    dc.drawPoints(points,numTicks);
+    }
+  }
+
+// draw functions //
 
 void ThemeEngine::drawLabel(CL_s c, FXint tx, FXint ty, FXint tw, FXint th){
   FXint beg,end;
