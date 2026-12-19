@@ -2499,13 +2499,25 @@ long XFileImage::onCmdZoomIn(FXObject*, FXSelector, void*)
     getApp()->beginWaitCursor();
 
     // Copy the original image into the actual one
-    std::unique_ptr<FXImage> image(new FXImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP));
-    FXColor* data = NULL;   
-    if (!FXMEMDUP(&data, img->getData(), FXColor, img->getWidth() * img->getHeight()))
+    FXImage* image;
+    if (img->isMemberOf(FXMetaClass::getMetaClassFromName("SVGImage")))
     {
-        throw FXMemoryException(_("Unable to load image"));
+        image = new SVGImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP);
+        static_cast<SVGImage*>(image)->setSVGData(static_cast<SVGImage*>(img)->getSVGData());
     }
-    image->setData(data, IMAGE_OWNED, img->getWidth(), img->getHeight());
+    else
+    {
+        image = new FXImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP);
+        FXColor* data = NULL;
+        if (!FXMEMDUP(&data, img->getData(), FXColor, img->getWidth() * img->getHeight()))
+        {
+            throw FXMemoryException(_("Unable to load image"));
+        }
+        image->setData(data, IMAGE_OWNED, img->getWidth(), img->getHeight());
+    }
+
+    // Copy the original image into the actual one
+    //std::unique_ptr<FXImage> image(new FXImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP));
 
     // Resize the actual image according to the new zoom factor
     indZoom += 1;
@@ -2522,7 +2534,6 @@ long XFileImage::onCmdZoomIn(FXObject*, FXSelector, void*)
     // Scale only if the actual image size is different
     if (indZoom == ZOOM_100)
     {
-        image.reset();
         setImage(img);
     }
     else
@@ -2545,7 +2556,7 @@ long XFileImage::onCmdZoomIn(FXObject*, FXSelector, void*)
         image->scale(sx, sy, 1);
         image->create();
 
-        setImage(image.release());
+        setImage(image);
 
     }
 
@@ -2570,14 +2581,22 @@ long XFileImage::onCmdZoomOut(FXObject*, FXSelector, void*)
     getApp()->beginWaitCursor();
 
     // Copy the original image into the actual one
-    std::unique_ptr<FXImage> image(new FXImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP));
-    FXColor* data = NULL;
-    if (!FXMEMDUP(&data, img->getData(), FXColor, img->getWidth() * img->getHeight()))
+    FXImage* image;
+    if (img->isMemberOf(FXMetaClass::getMetaClassFromName("SVGImage")))
     {
-        throw FXMemoryException(_("Unable to load image"));
+        image = new SVGImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP);
+        static_cast<SVGImage*>(image)->setSVGData(static_cast<SVGImage*>(img)->getSVGData());
     }
-
-    image->setData(data, IMAGE_OWNED, img->getWidth(), img->getHeight());
+    else
+    {
+        image = new FXImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP);
+        FXColor* data = NULL;
+        if (!FXMEMDUP(&data, img->getData(), FXColor, img->getWidth() * img->getHeight()))
+        {
+            throw FXMemoryException(_("Unable to load image"));
+        }
+        image->setData(data, IMAGE_OWNED, img->getWidth(), img->getHeight());
+    }
 
     // Resize the image according to the new zoom factor
     indZoom -= 1;
@@ -2594,7 +2613,6 @@ long XFileImage::onCmdZoomOut(FXObject*, FXSelector, void*)
     // Scale only if the actual image size is different
     if (indZoom == ZOOM_100)
     {
-        image.reset();
         setImage(img);
     }
     else
@@ -2603,7 +2621,7 @@ long XFileImage::onCmdZoomOut(FXObject*, FXSelector, void*)
         image->scale(sx, sy, 1);
         image->create();
        
-        setImage(image.release());
+        setImage(image);
     }
 
     // Set zoom value for window title
@@ -2686,14 +2704,22 @@ long XFileImage::onCmdZoomWin(FXObject*, FXSelector, void*)
     }
    
     // Copy the original image into the actual one
-    std::unique_ptr<FXImage> image(new FXImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP));
-    FXColor* data = NULL;
-    if (!FXMEMDUP(&data, img->getData(), FXColor, img->getWidth() * img->getHeight()))
+    FXImage* image;
+    if (img->isMemberOf(FXMetaClass::getMetaClassFromName("SVGImage")))
     {
-        throw FXMemoryException(_("Unable to load image"));
+        image = new SVGImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP);
+        static_cast<SVGImage*>(image)->setSVGData(static_cast<SVGImage*>(img)->getSVGData());
     }
-    
-    image->setData(data, IMAGE_OWNED, img->getWidth(), img->getHeight());
+    else
+    {
+        image = new FXImage(getApp(), NULL, IMAGE_KEEP | IMAGE_SHMI | IMAGE_SHMP);
+        FXColor* data = NULL;
+        if (!FXMEMDUP(&data, img->getData(), FXColor, img->getWidth() * img->getHeight()))
+        {
+            throw FXMemoryException(_("Unable to load image"));
+        }
+        image->setData(data, IMAGE_OWNED, img->getWidth(), img->getHeight());
+    }
 
     // Resize the image according to the new zoom factor
     int sx = (int)(w * fitwin);
@@ -2703,7 +2729,7 @@ long XFileImage::onCmdZoomWin(FXObject*, FXSelector, void*)
     image->scale(sx, sy, 1);
     image->create();
 
-    setImage(image.release());
+    setImage(image);
 
     // Set zoom value for window title
     zoomval = fitwin;
