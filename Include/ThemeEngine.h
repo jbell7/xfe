@@ -19,9 +19,9 @@
 class ThemeEngine {
 public:
     // structs for passing relevant data to drawing functions
-    #define _TE_Window_VARS getApp(), dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
+    #define _TE_Window_VARS dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
     struct CW_s { // window
-        FXApp* app; FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
+        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
     };
     virtual void paintWindow(CW_s);
     

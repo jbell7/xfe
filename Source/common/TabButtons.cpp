@@ -1,4 +1,5 @@
 
+#include <fx.h>
 #include "i18n.h"
 
 #include "TabButtons.h"
@@ -50,11 +51,12 @@ TabButtons::TabButtons(FXComposite* a, FilePanel* fpanel, DirPanel* dpanel, FXui
     int idClose = ID_START_CLOSE;
     for (int i = 0; i < NMAX_TABS; i++)
     {
-        FXHorizontalFrame* buttons = new FXHorizontalFrame(this, FRAME_GROOVE | LAYOUT_SIDE_TOP | LAYOUT_LEFT |
+        FXHorizontalFrame* buttons = new FXHorizontalFrame(this, LAYOUT_SIDE_TOP | LAYOUT_LEFT |
                                                            LAYOUT_FILL_Y, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2);
-        tabButtons.push_back(new FXButton(buttons, "", NULL, this, idTab, BUTTON_TOOLBAR, 0, 0, 0, 0, 4, 4, 2, 2));
-        closeButtons.push_back(new FXButton(buttons, "", minicloseicon, this, idClose, BUTTON_TOOLBAR,
+        tabButtons.push_back(new FXButton(buttons, "", NULL, this, idTab, BUTTON_NORMAL, 0, 0, 0, 0, 4, 4, 2, 2));
+        closeButtons.push_back(new FXButton(buttons, "", minicloseicon, this, idClose, BUTTON_TOOLBAR | LAYOUT_CENTER_Y,
                                0, 0, 0, 0, 0, 0, 2, 2));
+        new FXVerticalSeparator(buttons, LAYOUT_SIDE_TOP | LAYOUT_CENTER_Y | SEPARATOR_LINE | LAYOUT_FILL_Y);
 
         idTab++;
         idClose++;
@@ -177,17 +179,11 @@ void TabButtons::addTab(FXString pathname)
         filepanel->getCurrent()->setDirectory(pathname);
         dirpanel->setDirectory(pathname, true);
 
-        // Change font and state
-        tabButtons[prevTab]->setFont(normalFont);
+        // Change font and style
         tabButtons[prevTab]->setState(STATE_UP);
-        closeButtons[prevTab]->setState(STATE_UP);
-        tabButtons[currentTab]->setFont(highlightFont);
         tabButtons[currentTab]->setState(STATE_DOWN);
-        closeButtons[currentTab]->setState(STATE_DOWN);
-
-        // Change frame background color
-        closeButtons[prevTab]->getParent()->setBackColor(basecolor);
-        closeButtons[currentTab]->getParent()->setBackColor(shadecolor);
+        tabButtons[prevTab]->setFont(normalFont);
+        tabButtons[currentTab]->setFont(highlightFont);
     } 
 }
 
@@ -209,17 +205,11 @@ long TabButtons::onCmdPathButton(FXObject* sender, FXSelector sel, void* ptr)
     filepanel->getCurrent()->setDirectory(filePath);
     dirpanel->setDirectory(filePath, true);
 
-    // Change fonts and states
-    tabButtons[prevTab]->setFont(normalFont);
+    // Change font and style
     tabButtons[prevTab]->setState(STATE_UP);
-    closeButtons[prevTab]->setState(STATE_UP);
-    tabButtons[currentTab]->setFont(highlightFont);
     tabButtons[currentTab]->setState(STATE_DOWN);
-    closeButtons[currentTab]->setState(STATE_DOWN);
-
-    // Change frame background color
-    closeButtons[prevTab]->getParent()->setBackColor(basecolor);
-    closeButtons[currentTab]->getParent()->setBackColor(shadecolor);
+    tabButtons[prevTab]->setFont(normalFont);
+    tabButtons[currentTab]->setFont(highlightFont);
 
     return 1;
 }
@@ -228,6 +218,10 @@ long TabButtons::onCmdPathButton(FXObject* sender, FXSelector sel, void* ptr)
 // Close button was pressed
 long TabButtons::onCmdCloseButton(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (nbActiveTabs == 1) {
+        getApp()->exit();
+    }
+
     // Index of pressed button
     FXuint index = FXSELID(sel) - ID_START_CLOSE;
     
@@ -264,17 +258,11 @@ long TabButtons::onCmdCloseButton(FXObject* sender, FXSelector sel, void* ptr)
         filepanel->getCurrent()->setDirectory(tabPaths[currentTab]);
     }
     
-    // Change fonts and states
-    tabButtons[prevTab]->setFont(normalFont);
+    // Change font and style
     tabButtons[prevTab]->setState(STATE_UP);
-    closeButtons[prevTab]->setState(STATE_UP);
-    tabButtons[currentTab]->setFont(highlightFont);
     tabButtons[currentTab]->setState(STATE_DOWN);
-    closeButtons[currentTab]->setState(STATE_DOWN);
-
-    // Change frame background color
-    closeButtons[prevTab]->getParent()->setBackColor(basecolor);
-    closeButtons[currentTab]->getParent()->setBackColor(shadecolor);
+    tabButtons[prevTab]->setFont(normalFont);
+    tabButtons[currentTab]->setFont(highlightFont);
 
     return 1;
 }
@@ -314,25 +302,30 @@ long TabButtons::onCmdRemoveAllTabs(FXObject*, FXSelector, void*)
 {
     if (BOX_CLICKED_CANCEL == MessageBox::question(FXApp::instance()->getActiveWindow(), BOX_OK_CANCEL,
                                                    _("Confirm Remove Tabs"),
-                                                   _("Do you really want to remove all tabs?")))
+                                                   _("Do you really want to remove all other tabs?")))
     {
         return 0;
     }
-    else
+
+    // set current tab as first
+    tabButtons[0]->setText(tabButtons[currentTab]->getText());
+    tabPaths[0] = tabPaths[currentTab];
+    tabButtons[0]->setButtonStyle(BUTTON_NORMAL);
+    tabButtons[0]->setFont(highlightFont);
+
+    // close the rest
+    for (FXuint i = 1; i < nbActiveTabs; i++)
     {
-        for (FXuint i = 0; i < nbActiveTabs; i++)
-        {
-            tabButtons[i]->setText("");
-            tabPaths[i] = "";
-            tabButtons[i]->hide();
-            tabButtons[i]->getParent()->hide();
-            closeButtons[i]->hide();        
-        }
-        
-        nbActiveTabs = 0;
-        prevTab = 0;
-        currentTab = 0;
+        tabButtons[i]->setText("");
+        tabPaths[i] = "";
+        tabButtons[i]->hide();
+        tabButtons[i]->getParent()->hide();
+        closeButtons[i]->hide();        
     }
+    
+    nbActiveTabs = 1;
+    currentTab = 0;
+    prevTab = 0;
 
     return 1;
 }
@@ -488,13 +481,11 @@ long TabButtons::onCmdMoveLeft(FXObject* sender, FXSelector sel, void* ptr)
             filepanel->getCurrent()->setDirectory(tabPaths[currentTab]);
         }        
 
-        // Change fonts and states
-        tabButtons[prevTab]->setFont(normalFont);
+        // Change font and style
         tabButtons[prevTab]->setState(STATE_UP);
-        closeButtons[prevTab]->setState(STATE_UP);
-        tabButtons[currentTab]->setFont(highlightFont);
         tabButtons[currentTab]->setState(STATE_DOWN);
-        closeButtons[currentTab]->setState(STATE_DOWN);
+        tabButtons[prevTab]->setFont(normalFont);
+        tabButtons[currentTab]->setFont(highlightFont);
     }
 
     return 1;
@@ -533,13 +524,11 @@ long TabButtons::onCmdMoveRight(FXObject* sender, FXSelector sel, void* ptr)
             filepanel->getCurrent()->setDirectory(tabPaths[currentTab]);
         }        
 
-        // Change fonts and states
-        tabButtons[prevTab]->setFont(normalFont);
+        // Change font and style
         tabButtons[prevTab]->setState(STATE_UP);
-        closeButtons[prevTab]->setState(STATE_UP);
-        tabButtons[currentTab]->setFont(highlightFont);
         tabButtons[currentTab]->setState(STATE_DOWN);
-        closeButtons[currentTab]->setState(STATE_DOWN);
+        tabButtons[prevTab]->setFont(normalFont);
+        tabButtons[currentTab]->setFont(highlightFont);
     }
 
     return 1;
@@ -601,11 +590,9 @@ void TabButtons::setCurrentTab(FXuint index)
     filepanel->getCurrent()->setDirectory(pathname);
     dirpanel->setDirectory(pathname, true);
 
-    // Change font and state
-    tabButtons[prevTab]->setFont(normalFont);
+    // Change font and style
     tabButtons[prevTab]->setState(STATE_UP);
-    closeButtons[prevTab]->setState(STATE_UP);
-    tabButtons[currentTab]->setFont(highlightFont);
     tabButtons[currentTab]->setState(STATE_DOWN);
-    closeButtons[currentTab]->setState(STATE_DOWN);
+    tabButtons[prevTab]->setFont(normalFont);
+    tabButtons[currentTab]->setFont(highlightFont);
 }

@@ -34,6 +34,7 @@ static void init_engine() {
     gtk_container_add(GTK_CONTAINER(fixed), button);
     gtk_container_add(GTK_CONTAINER(fixed), entry);
     gtk_container_add(GTK_CONTAINER(fixed), check_button);
+    gtk_container_add(GTK_CONTAINER(fixed), radio_button);
     gtk_widget_realize(window);
     gtk_widget_realize(button);
     gtk_widget_realize(entry);
@@ -43,10 +44,11 @@ static void init_engine() {
 	init = true;
 }
 
-#define BOILERPLATE \
+#define BOILERPLATE(widget) \
     init_engine(); \
     GdkPixmap* pm = gdk_pixmap_new(window->window, c.width, c.height, -1); \
-    GtkStyle* style = gtk_style_attach(window->style, pm);
+    GtkStyle* style = gtk_style_attach(widget->style, pm); \
+    GtkAllocation area = { c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h };
 
 #define DRAW_PIXMAP_AND_FREE \
     drawGdkPixmap(&c, pm); \
@@ -60,40 +62,41 @@ static void drawGdkPixmap(ThemeEngine::CW_s* c, GdkPixmap* pm)
         0, 0, 0, 0, c->width, c->height
     );
 
-    if (pixbuf) {
-        int rowstride = gdk_pixbuf_get_rowstride(pixbuf);
-        int n_channels = gdk_pixbuf_get_n_channels(pixbuf);
-        guchar* pixels = gdk_pixbuf_get_pixels(pixbuf);
+    if (!pixbuf)
+        return;
 
-        FXColor* data = nullptr;
-        FXMALLOC(&data, FXColor, c->width * c->height);
+    int rowstride = gdk_pixbuf_get_rowstride(pixbuf);
+    int n_channels = gdk_pixbuf_get_n_channels(pixbuf);
+    guchar* pixels = gdk_pixbuf_get_pixels(pixbuf);
 
-        // convert to RGBA
-        for (int y = 0; y < c->height; ++y) {
-            guchar* src = pixels + y * rowstride;
-            FXColor* dst = data + y * c->width;
-            for (int x = 0; x < c->width; ++x) {
-                dst[x] = FXRGBA(
-                    src[x * n_channels + 0],
-                    src[x * n_channels + 1],
-                    src[x * n_channels + 2], 255
-                );
-            }
+    FXColor* data = nullptr;
+    FXMALLOC(&data, FXColor, c->width * c->height);
+
+    // convert to FXColor
+    for (int y = 0; y < c->height; ++y) {
+        guchar* src = pixels + y * rowstride;
+        FXColor* dst = data + y * c->width;
+        for (int x = 0; x < c->width; ++x) {
+            dst[x] = FXRGB(
+                src[x * n_channels + 0],
+                src[x * n_channels + 1],
+                src[x * n_channels + 2]
+            );
         }
-
-        FXImage img(c->app, data, IMAGE_OWNED, c->width, c->height);
-        img.create();
-        c->dc.drawImage(&img, 0, 0);
-
-        g_object_unref(pixbuf);
     }
+
+    FXImage img(c->dc.getApp(), data, IMAGE_OWNED, c->width, c->height);
+    img.create();
+    c->dc.drawImage(&img, 0, 0);
+
+    g_object_unref(pixbuf);
 }
 
 void Gtk2Engine::paintWindow(CW_s c)
 {
-    BOILERPLATE
+    BOILERPLATE(window)
 
-    gtk_paint_box(style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, NULL,
+    gtk_paint_box(style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
                   0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
@@ -101,9 +104,9 @@ void Gtk2Engine::paintWindow(CW_s c)
 
 void Gtk2Engine::paintButton(CB_s c)
 {
-    BOILERPLATE
+    BOILERPLATE(button)
 
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, NULL,
+    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
     	c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
 
     // paint button
@@ -117,10 +120,10 @@ void Gtk2Engine::paintButton(CB_s c)
     }
 
     if ((c.underCursor && c.enabled) || !(c.options & BUTTON_TOOLBAR))
-	    gtk_paint_box(style, pm, state, shadow, NULL, button, "button",
+	    gtk_paint_box(style, pm, state, shadow, &area, button, "button",
 	    		0, 0, c.width, c.height);
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, NULL, button, "button", 0, 0, c.width, c.height);
+    	gtk_paint_focus(style, pm, state, &area, button, "button", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
@@ -161,20 +164,20 @@ void Gtk2Engine::paintButton(CB_s c)
 
 void Gtk2Engine::paintTextField(CTF_s c)
 {
-    BOILERPLATE
+    BOILERPLATE(entry)
 
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, NULL,
+    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
     	0, 0, c.width, c.height);
 
     // entry
     GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
     if (c.underCursor) state = GTK_STATE_PRELIGHT;
 
-    gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, entry, "entry",
+    gtk_paint_box(style, pm, state, GTK_SHADOW_IN, &area, entry, "entry",
     	0, 0, c.width, c.height);
 
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, NULL, entry, "entry", 0, 0, c.width, c.height);
+    	gtk_paint_focus(style, pm, state, &area, entry, "entry", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
@@ -199,13 +202,13 @@ void Gtk2Engine::drawCursor(CTF_s c, FXuint _state)
 
 void Gtk2Engine::paintCheckButton(CCB_s c)
 {
-    BOILERPLATE
+    BOILERPLATE(check_button)
 
     int tx, is;
 	gtk_widget_style_get(check_button, "indicator-size", &tx, NULL);
 	gtk_widget_style_get(check_button, "indicator-spacing", &is, NULL);
 
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, NULL,
+    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
     	0, 0, c.width, c.height);
 
     // check button
@@ -213,14 +216,14 @@ void Gtk2Engine::paintCheckButton(CCB_s c)
     if (c.underCursor) state = GTK_STATE_PRELIGHT;
     switch (c.check) {
     case false:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, NULL, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, &area, check_button, "checkbutton", is, is, tx, tx); break;
 	case true:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_IN, NULL, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_IN, &area, check_button, "checkbutton", is, is, tx, tx); break;
 	case MAYBE:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, &area, check_button, "checkbutton", is, is, tx, tx); break;
     }
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, NULL, check_button, "checkbutton", 0, 0, c.width, c.height);
+    	gtk_paint_focus(style, pm, state, &area, check_button, "checkbutton", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
@@ -235,13 +238,13 @@ void Gtk2Engine::paintCheckButton(CCB_s c)
 
 void Gtk2Engine::paintRadioButton(CRB_s c)
 {
-    BOILERPLATE
+    BOILERPLATE(radio_button)
 
     int tx, is;
 	gtk_widget_style_get(radio_button, "indicator-size", &tx, NULL);
 	gtk_widget_style_get(radio_button, "indicator-spacing", &is, NULL);
 
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, NULL,
+    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
     	0, 0, c.width, c.height);
 
     // radio button
@@ -249,14 +252,14 @@ void Gtk2Engine::paintRadioButton(CRB_s c)
     if (c.underCursor) state = GTK_STATE_PRELIGHT;
     switch (c.check) {
     case false:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
+		gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, &area, radio_button, "radiobutton", is, is, tx, tx); break;
 	case true:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_IN, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
+		gtk_paint_option(style, pm, state, GTK_SHADOW_IN, &area, radio_button, "radiobutton", is, is, tx, tx); break;
 	case MAYBE:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
+		gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, &area, radio_button, "radiobutton", is, is, tx, tx); break;
     }
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, NULL, radio_button, "radiobutton", 0, 0, c.width, c.height);
+    	gtk_paint_focus(style, pm, state, &area, radio_button, "radiobutton", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
