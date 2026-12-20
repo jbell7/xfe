@@ -188,11 +188,12 @@ public:
             };
             virtual void paintMenuTitle(CMT_s c);
             
-            #define _TE_MenuCascade_VARS { _TE_MenuCaption_VARS }
+            #define _TE_MenuCascade_VARS { _TE_MenuCaption_VARS }, getApp()->getBorderColor()
             struct CMCa_s : CMC_s { // menu caption
+                FXColor borderColor;
             };
             virtual void paintMenuCascade(CMCa_s c);
-            virtual void drawMenuCascadeTriangle(CMCa_s c,FXint l,FXint t,FXint,FXint b);
+            virtual void drawMenuCascadeTriangle(CMCa_s c, FXint l, FXint t, FXint, FXint b);
 
             #define _TE_MenuCommand_VARS { _TE_MenuCaption_VARS }, accel, getApp()->getBorderColor()
             struct CMCo_s : CMC_s { // menu command
@@ -399,4 +400,9 @@ public:
     void drawCursor(CTF_s c, FXuint _state) override;
     void paintCheckButton(CCB_s c) override;
     void paintRadioButton(CRB_s c) override;
+    void paintMenuCommand(CMCo_s c) override;
+    void paintMenuCheck(CMCh_s c) override;
+    void paintMenuRadio(CMR_s c) override;
+    void paintMenuCascade(CMCa_s c) override;
+    void paintMenuSeparator(CMS_s c) override;
 };

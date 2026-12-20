@@ -13,33 +13,48 @@ static GtkWidget* button;
 static GtkWidget* entry;
 static GtkWidget* check_button;
 static GtkWidget* radio_button;
-
-class FXDCWindowExpose : public FXDCWindow {
-public: FXID id() { return surface->id(); }
-};
+static GtkWidget* menu_item;
+static GtkWidget* check_menu_item;
+static GtkWidget* radio_menu_item;
+static GtkWidget* separator_menu_item;
 
 static void init_engine() {
 	static FXbool init = false;
 	if (init)
 		return;
 
+    int (*oldErrorHandler)(Display *, XErrorEvent *) = XSetErrorHandler(NULL);
     gtk_init(NULL, NULL);
+    XSetErrorHandler(oldErrorHandler);
+
 	window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
 	fixed = gtk_fixed_new();
     button = gtk_button_new();
     entry = gtk_entry_new();
     check_button = gtk_check_button_new();
     radio_button = gtk_radio_button_new(NULL);
+    menu_item = gtk_menu_item_new();
+    check_menu_item = gtk_check_menu_item_new();
+    radio_menu_item = gtk_radio_menu_item_new(NULL);
+    separator_menu_item = gtk_separator_menu_item_new();
 	gtk_container_add(GTK_CONTAINER(window), fixed);
     gtk_container_add(GTK_CONTAINER(fixed), button);
     gtk_container_add(GTK_CONTAINER(fixed), entry);
     gtk_container_add(GTK_CONTAINER(fixed), check_button);
     gtk_container_add(GTK_CONTAINER(fixed), radio_button);
+    gtk_container_add(GTK_CONTAINER(fixed), menu_item);
+    gtk_container_add(GTK_CONTAINER(fixed), check_menu_item);
+    gtk_container_add(GTK_CONTAINER(fixed), radio_menu_item);
+    gtk_container_add(GTK_CONTAINER(fixed), separator_menu_item);
     gtk_widget_realize(window);
     gtk_widget_realize(button);
     gtk_widget_realize(entry);
     gtk_widget_realize(check_button);
     gtk_widget_realize(radio_button);
+    gtk_widget_realize(menu_item);
+    gtk_widget_realize(check_menu_item);
+    gtk_widget_realize(radio_menu_item);
+    gtk_widget_realize(separator_menu_item);
 
 	init = true;
 }
@@ -48,7 +63,9 @@ static void init_engine() {
     init_engine(); \
     GdkPixmap* pm = gdk_pixmap_new(window->window, c.width, c.height, -1); \
     GtkStyle* style = gtk_style_attach(widget->style, pm); \
-    GtkAllocation area = { c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h };
+    GtkStateType state = c.underCursor ? GTK_STATE_PRELIGHT : GTK_STATE_NORMAL; \
+    if (!c.enabled) state = GTK_STATE_INSENSITIVE; \
+    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, NULL, 0, 0, c.width, c.height);
 
 #define DRAW_PIXMAP_AND_FREE \
     drawGdkPixmap(&c, pm); \
@@ -96,9 +113,6 @@ void Gtk2Engine::paintWindow(CW_s c)
 {
     BOILERPLATE(window)
 
-    gtk_paint_box(style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
-                  0, 0, c.width, c.height);
-
     DRAW_PIXMAP_AND_FREE
 }
 
@@ -106,13 +120,8 @@ void Gtk2Engine::paintButton(CB_s c)
 {
     BOILERPLATE(button)
 
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
-    	c.ev->rect.x, c.ev->rect.y, c.ev->rect.w, c.ev->rect.h);
-
-    // paint button
+    // widget
     GtkShadowType shadow = GTK_SHADOW_OUT;
-    GtkStateType state = c.underCursor ? GTK_STATE_PRELIGHT : GTK_STATE_NORMAL;
-    if (!c.enabled) state = GTK_STATE_INSENSITIVE;
     if (c.state == STATE_DOWN)
     {
     	state = GTK_STATE_ACTIVE;
@@ -120,10 +129,10 @@ void Gtk2Engine::paintButton(CB_s c)
     }
 
     if ((c.underCursor && c.enabled) || !(c.options & BUTTON_TOOLBAR))
-	    gtk_paint_box(style, pm, state, shadow, &area, button, "button",
+	    gtk_paint_box(style, pm, state, shadow, NULL, button, "button",
 	    		0, 0, c.width, c.height);
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, &area, button, "button", 0, 0, c.width, c.height);
+    	gtk_paint_focus(style, pm, state, NULL, button, "button", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
@@ -143,7 +152,7 @@ void Gtk2Engine::paintButton(CB_s c)
     just_x(c, tx, ix, tw, iw);
     just_y(c, ty, iy, th, ih);
 
-    // Shift a bit when pressed
+    // shift a bit when pressed
     if (c.state && (c.options & (FRAME_RAISED | FRAME_SUNKEN)))
     	{ ++tx; ++ty; ++ix; ++iy; }
 
@@ -166,18 +175,12 @@ void Gtk2Engine::paintTextField(CTF_s c)
 {
     BOILERPLATE(entry)
 
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
-    	0, 0, c.width, c.height);
-
-    // entry
-    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
-    if (c.underCursor) state = GTK_STATE_PRELIGHT;
-
-    gtk_paint_box(style, pm, state, GTK_SHADOW_IN, &area, entry, "entry",
+    // widget
+    gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, entry, "entry",
     	0, 0, c.width, c.height);
 
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, &area, entry, "entry", 0, 0, c.width, c.height);
+    	gtk_paint_focus(style, pm, state, NULL, entry, "entry", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
@@ -188,7 +191,7 @@ void Gtk2Engine::drawCursor(CTF_s c, FXuint _state)
 {
 	static FXbool blink = true;
 	paintTextField(c);
-    // Draw caret
+    // draw caret
     if (blink && (_state^c.flags)&FLAG_CARET)
     {
         int xx = coord(c, c.cursor) - 1;
@@ -207,59 +210,19 @@ void Gtk2Engine::paintCheckButton(CCB_s c)
     int tx, is;
 	gtk_widget_style_get(check_button, "indicator-size", &tx, NULL);
 	gtk_widget_style_get(check_button, "indicator-spacing", &is, NULL);
+    is = c.height / 2 - tx / 2 - is;
 
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
-    	0, 0, c.width, c.height);
-
-    // check button
-    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
-    if (c.underCursor) state = GTK_STATE_PRELIGHT;
+    // widget
     switch (c.check) {
     case false:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, &area, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, NULL, check_button, "checkbutton", is, is, tx, tx); break;
 	case true:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_IN, &area, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_IN, NULL, check_button, "checkbutton", is, is, tx, tx); break;
 	case MAYBE:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, &area, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, check_button, "checkbutton", is, is, tx, tx); break;
     }
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, &area, check_button, "checkbutton", 0, 0, c.width, c.height);
-
-    DRAW_PIXMAP_AND_FREE
-
-    // Text
-    if (!c.label.empty())
-    {
-        c.dc.setFont(c.font);
-        c.dc.setForeground(c.textColor);
-        drawLabel(c, tx - is*2, 0, c.width, c.height);
-    }
-}
-
-void Gtk2Engine::paintRadioButton(CRB_s c)
-{
-    BOILERPLATE(radio_button)
-
-    int tx, is;
-	gtk_widget_style_get(radio_button, "indicator-size", &tx, NULL);
-	gtk_widget_style_get(radio_button, "indicator-spacing", &is, NULL);
-
-    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, &area, window, NULL,
-    	0, 0, c.width, c.height);
-
-    // radio button
-    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
-    if (c.underCursor) state = GTK_STATE_PRELIGHT;
-    switch (c.check) {
-    case false:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, &area, radio_button, "radiobutton", is, is, tx, tx); break;
-	case true:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_IN, &area, radio_button, "radiobutton", is, is, tx, tx); break;
-	case MAYBE:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, &area, radio_button, "radiobutton", is, is, tx, tx); break;
-    }
-    if (c.focused)
-    	gtk_paint_focus(style, pm, state, &area, radio_button, "radiobutton", 0, 0, c.width, c.height);
+    	gtk_paint_focus(style, pm, state, NULL, check_button, "checkbutton", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
@@ -270,4 +233,458 @@ void Gtk2Engine::paintRadioButton(CRB_s c)
         c.dc.setForeground(c.textColor);
         drawLabel(c, tx, 0, c.width, c.height);
     }
+}
+
+void Gtk2Engine::paintRadioButton(CRB_s c)
+{
+    BOILERPLATE(radio_button)
+
+    int tx, is;
+	gtk_widget_style_get(radio_button, "indicator-size", &tx, NULL);
+	gtk_widget_style_get(radio_button, "indicator-spacing", &is, NULL);
+    is = c.height / 2 - tx / 2 - is;
+
+    // widget
+    switch (c.check) {
+    case false:
+		gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
+	case true:
+		gtk_paint_option(style, pm, state, GTK_SHADOW_IN, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
+	case MAYBE:
+		gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
+    }
+    if (c.focused)
+    	gtk_paint_focus(style, pm, state, NULL, radio_button, "radiobutton", 0, 0, c.width, c.height);
+
+    DRAW_PIXMAP_AND_FREE
+
+    // text
+    if (!c.label.empty())
+    {
+        c.dc.setFont(c.font);
+        c.dc.setForeground(c.textColor);
+        drawLabel(c, tx, 0, c.width, c.height);
+    }
+}
+
+#define LEADSPACE 22
+#define TRAILSPACE 16
+
+void Gtk2Engine::paintMenuCommand(CMCo_s c)
+{
+    int xx = LEADSPACE, yy;
+
+    BOILERPLATE(menu_item)
+
+    // widget
+    if (c.enabled && c.underCursor)
+        gtk_paint_box(style, pm, state, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", 0, 0, c.width, c.height);
+
+    DRAW_PIXMAP_AND_FREE
+
+    // icons and text
+    if (!c.enabled)
+    {
+        if (c.icon)
+        {
+            c.dc.drawIconSunken(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
+            if (c.icon->getWidth() + 5 > xx)
+            {
+                xx = c.icon->getWidth() + 5;
+            }
+        }
+        if (!c.label.empty())
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+
+            c.dc.setForeground(c.borderColor);
+            c.dc.drawText(xx + 1, yy + 1, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, yy + 1, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+    else if (c.active)
+    {
+        // !!! Hack here !!!
+        if (c.icon)
+        {
+            FXColor* tmpdata;
+            FXuint w = c.icon->getWidth();
+            FXuint h = c.icon->getHeight();
+
+            // Save original pixels
+            FXMEMDUP(&tmpdata, c.icon->getData(), FXColor, w * h);
+
+            // Blend to selection color
+            c.icon->blend(c.selbackColor);
+            c.icon->render();
+
+            // Restore original pixels
+            c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
+
+            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
+            if (c.icon->getWidth() + 5 > xx)
+            {
+                xx = c.icon->getWidth() + 5;
+            }
+        }
+        if (!c.label.empty())
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.enabled ? c.seltextColor : c.shadowColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+    // Normal
+    else
+    {
+        // !!! Hack here !!!
+        if (c.icon)
+        {
+            FXColor* tmpdata;
+            FXuint w = c.icon->getWidth();
+            FXuint h = c.icon->getHeight();
+
+            // Save original pixels
+            FXMEMDUP(&tmpdata, c.icon->getData(), FXColor, w * h);
+
+            // Blend to background color
+            c.icon->blend(c.backColor);
+            c.icon->render();
+
+            // Restore original pixels
+            c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
+
+            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
+            if (c.icon->getWidth() + 5 > xx)
+            {
+                xx = c.icon->getWidth() + 5;
+            }
+        }
+        if (!c.label.empty())
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.textColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+}
+
+void Gtk2Engine::paintMenuCascade(CMCa_s c)
+{
+    int xx = LEADSPACE, yy = 0;
+
+    BOILERPLATE(menu_item)
+
+    // widget
+    if (c.enabled && c.underCursor)
+        gtk_paint_box(style, pm, state, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", 0, 0, c.width, c.height);
+
+    gtk_paint_arrow(style, pm, state, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", GTK_ARROW_RIGHT, true, c.width - TRAILSPACE + 4, (c.height-8)/2, 8, 8);
+
+    DRAW_PIXMAP_AND_FREE
+
+    // icons and text
+    if (!c.enabled)
+    {
+        if (c.icon)
+        {
+            c.dc.drawIconSunken(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
+            if (c.icon->getWidth() + 5 > xx)
+            {
+                xx = c.icon->getWidth() + 5;
+            }
+        }
+        if (!c.label.empty())
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+
+            c.dc.setForeground(c.borderColor);
+            c.dc.drawText(xx + 1, yy + 1, c.label);
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+    else if (c.active)
+    {
+        // !!! Hack here !!!
+        if (c.icon)
+        {
+            FXColor* tmpdata;
+            FXuint w = c.icon->getWidth();
+            FXuint h = c.icon->getHeight();
+
+            // Save original pixels
+            FXMEMDUP(&tmpdata, c.icon->getData(), FXColor, w * h);
+
+            // Blend to selection color
+            c.icon->blend(c.selbackColor);
+            c.icon->render();
+
+            // Restore original pixels
+            c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
+
+            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
+            if (c.icon->getWidth() + 5 > xx)
+            {
+                xx = c.icon->getWidth() + 5;
+            }
+        }
+        if (!c.label.empty())
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.enabled ? c.seltextColor : c.shadowColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+    // Normal
+    else
+    {
+        // !!! Hack here !!!
+        if (c.icon)
+        {
+            FXColor* tmpdata;
+            FXuint w = c.icon->getWidth();
+            FXuint h = c.icon->getHeight();
+
+            // Save original pixels
+            FXMEMDUP(&tmpdata, c.icon->getData(), FXColor, w * h);
+
+            // Blend to background color
+            c.icon->blend(c.backColor);
+            c.icon->render();
+
+            // Restore original pixels
+            c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
+
+            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
+            if (c.icon->getWidth() + 5 > xx)
+            {
+                xx = c.icon->getWidth() + 5;
+            }
+        }
+        if (!c.label.empty())
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.textColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+}
+
+void Gtk2Engine::paintMenuCheck(CMCh_s c)
+{
+    BOILERPLATE(check_menu_item)
+
+    int tx, xx = LEADSPACE, yy, is;
+
+    gtk_widget_style_get(check_button, "indicator-size", &tx, NULL);
+    gtk_widget_style_get(check_button, "indicator-spacing", &is, NULL);
+    is = c.height / 2 - tx / 2 - is;
+
+    // widget
+    if (c.enabled && c.underCursor)
+        gtk_paint_box(style, pm, state, GTK_SHADOW_NONE, NULL, check_menu_item, "menuitem", 0, 0, c.width, c.height);
+
+    switch (c.check) {
+    case false:
+        gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, NULL, check_menu_item, "check", is, is, tx, tx); break;
+    case true:
+        gtk_paint_check(style, pm, state, GTK_SHADOW_IN, NULL, check_menu_item, "check", is, is, tx, tx); break;
+    case MAYBE:
+        gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, check_menu_item, "check", is, is, tx, tx); break;
+    }
+    if (c.focused)
+        gtk_paint_focus(style, pm, state, NULL, check_menu_item, "check", 0, 0, c.width, c.height);
+
+    DRAW_PIXMAP_AND_FREE
+
+    // text
+    if (!c.label.empty())
+    {
+        if (!c.enabled)
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+
+            c.dc.setForeground(c.borderColor);
+            c.dc.drawText(xx + 1, yy + 1, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, yy + 1, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+        else if (c.active)
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.enabled ? c.seltextColor : c.shadowColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+        else
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.textColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+}
+
+void Gtk2Engine::paintMenuRadio(CMR_s c)
+{
+    BOILERPLATE(radio_menu_item)
+
+    int tx, xx = LEADSPACE, yy, is;
+
+    gtk_widget_style_get(radio_button, "indicator-size", &tx, NULL);
+    gtk_widget_style_get(radio_button, "indicator-spacing", &is, NULL);
+    is = c.height / 2 - tx / 2 - is;
+
+    // widget
+    if (c.enabled && c.underCursor)
+        gtk_paint_box(style, pm, state, GTK_SHADOW_NONE, NULL, radio_menu_item, "menuitem", 0, 0, c.width, c.height);
+
+    switch (c.check) {
+    case false:
+        gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, NULL, radio_menu_item, "radio", is, is, tx, tx); break;
+    case true:
+        gtk_paint_option(style, pm, state, GTK_SHADOW_IN, NULL, radio_menu_item, "radio", is, is, tx, tx); break;
+    case MAYBE:
+        gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, radio_menu_item, "radio", is, is, tx, tx); break;
+    }
+    if (c.focused)
+        gtk_paint_focus(style, pm, state, NULL, radio_menu_item, "radio", 0, 0, c.width, c.height);
+
+    DRAW_PIXMAP_AND_FREE
+
+    // text
+    if (!c.label.empty())
+    {
+        if (!c.enabled)
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+
+            c.dc.setForeground(c.borderColor);
+            c.dc.drawText(xx + 1, yy + 1, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, yy + 1, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+        else if (c.active)
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.enabled ? c.seltextColor : c.shadowColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+        else
+        {
+            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
+            c.dc.setFont(c.font);
+            c.dc.setForeground(c.textColor);
+            c.dc.drawText(xx, yy, c.label);
+            if (!c.accel.empty())
+            {
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+            }
+            if (0 <= c.hotoff)
+            {
+                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                                 c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
+            }
+        }
+    }
+}
+
+void Gtk2Engine::paintMenuSeparator(CMS_s c)
+{
+    BOILERPLATE(separator_menu_item)
+
+    gtk_paint_hline(style, pm, state, NULL, separator_menu_item, "menuitem", 0, c.width, 0);
+
+    DRAW_PIXMAP_AND_FREE
 }
