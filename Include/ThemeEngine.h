@@ -405,4 +405,6 @@ public:
     void paintMenuRadio(CMR_s c) override;
     void paintMenuCascade(CMCa_s c) override;
     void paintMenuSeparator(CMS_s c) override;
+    void paintMenuTitle(CMT_s c) override;
+    void paintScrollBar(CSB_s c) override;
 };
