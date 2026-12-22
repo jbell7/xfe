@@ -3275,7 +3275,7 @@ void ThemeEngine::drawTextRange(CTF_s c,FXint fm,FXint to){
 
 void ThemeEngine::drawCursor(CTF_s c,FXuint _state){
   FXint cl,ch,xx,xlo,xhi;
-  if((_state^flags)&FLAG_CARET){
+  if(_state & FLAG_CARET){
     if(1){
       FXASSERT(0<=cursor && cursor<=contents.length());
       FXASSERT(0<=anchor && anchor<=contents.length());

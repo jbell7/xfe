@@ -257,7 +257,7 @@ public:
                     struct CTrI_s : CTL_s {
                         FXbool hasParent; FXbool hasItems; FXbool iFocused; FXbool selected; FXbool expanded; FXString &label; FXIcon* &openIcon; FXIcon* &closedIcon; FXuint &state; FXint &x; FXint &y;
                     };
-                    void paintTreeItem(CTrI_s c);
+                    virtual void paintTreeItem(CTrI_s c);
 
         #define _TE_ScrollBar_VARS { _TE_Window_VARS }, range, page, line, pos, barsize, thumbsize, thumbpos, hiliteColor, shadowColor, borderColor, arrowColor, getApp()->reg().readColorEntry("SETTINGS", "scrollbarcolor", FXRGB(237, 233, 227)), dragpoint, mode
         struct CSB_s : CW_s { // scrollbar
@@ -392,12 +392,14 @@ public:
     void paintOptionMenu(COM_s c) override;
 };
 
-class Gtk2Engine : public ThemeEngine {
+class Gtk2Engine : public ModernEngine {
 public:
     void paintWindow(CW_s c) override;
     void paintButton(CB_s c) override;
+    void paintToggleButton(CTB_s c) override;
+    void paintArrowButton(CAB_s c) override;
     void paintTextField(CTF_s c) override;
-    void drawCursor(CTF_s c, FXuint _state) override;
+    void drawCursor(CTF_s c, FXuint state) override;
     void paintCheckButton(CCB_s c) override;
     void paintRadioButton(CRB_s c) override;
     void paintMenuCommand(CMCo_s c) override;
@@ -407,4 +409,6 @@ public:
     void paintMenuSeparator(CMS_s c) override;
     void paintMenuTitle(CMT_s c) override;
     void paintScrollBar(CSB_s c) override;
+    void paintTabItem(CTI_s c) override;
+    void paintDragCorner(CDC_s c) override;
 };

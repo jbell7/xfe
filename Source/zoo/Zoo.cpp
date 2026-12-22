@@ -1,10 +1,6 @@
 
 #include <fx.h>
 #include <fxkeys.h>
-#include "FX7Segment.h"
-#include "FXDial.h"
-#include "FXKnob.h"
-#include "FXObject.h"
 #include "fxdefs.h"
 #include "startupnotification.h"
 #include "icons.h"
@@ -142,7 +138,7 @@ public:
 		new FXMenuTitle(menubar, _("&Help"), NULL, helpmenu);
 		
 		// tabs
-		tb = new FXTabBar(this);
+		tb = new FXTabBar(this, NULL, NULL, TAB_TOP_NORMAL);
 		new FXTabItem(tb, "Page 1");
 		new FXTabItem(tb, "Page 2");
 		new FXTabItem(tb, "Page 3");

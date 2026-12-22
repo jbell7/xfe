@@ -33,6 +33,60 @@ long FXButton::onLeave(FXObject* sender, FXSelector sel, void* ptr)
     return 1;
 }
 
+// blink the cursor
+long FXTextField::onBlink(FXObject*,FXSelector,void*){
+    drawCursor(flags);
+    flags^= FLAG_CARET;
+    getApp()->addTimeout(this, ID_BLINK, getApp()->getBlinkSpeed());
+    return 0;
+}
+
+// ensure enough room for checkbox
+
+FXint FXCheckButton::getDefaultWidth(){
+    FXint tw=0,s=0,w;
+    if (!label.empty())
+    {
+        tw=labelWidth(label);
+        s=4;
+    }
+    w = options & (ICON_AFTER_TEXT|ICON_BEFORE_TEXT) ? tw+32+s : FXMAX(tw,32);
+    return padleft + padright + w + (border<<1);
+}
+
+FXint FXCheckButton::getDefaultHeight(){
+    FXint th=0,h;
+    if (!label.empty())
+    {
+        th=labelHeight(label);
+    }
+    h = options & (ICON_ABOVE_TEXT|ICON_BELOW_TEXT) ? th+13 : FXMAX(th,13);
+    return padtop + padbottom + h + (border<<1);
+}
+
+// same as above
+
+FXint FXRadioButton::getDefaultWidth(){
+    FXint tw=0,s=0,w;
+    if (!label.empty())
+    {
+        tw=labelWidth(label);
+        s=4;
+    }
+    w = options & (ICON_AFTER_TEXT|ICON_BEFORE_TEXT) ? tw+32+s : FXMAX(tw,32);
+    return padleft + padright + w + (border<<1);
+}
+
+FXint FXRadioButton::getDefaultHeight(){
+    FXint th=0,h;
+    if (!label.empty())
+    {
+        th=labelHeight(label);
+    }
+    h = options & (ICON_ABOVE_TEXT|ICON_BELOW_TEXT) ? th+13 : FXMAX(th,13);
+    return padtop + padbottom + h + (border<<1);
+}
+
 // redirect onPaint() functions to the theme engine
 
 _TE_REDEF_PAINT(Window)

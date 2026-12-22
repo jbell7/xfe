@@ -168,8 +168,8 @@ fox = library('FOX-1.6', [
 
 executable('zoo', themeengine + st +
 	[
-		'Source/zoo/Zoo.cpp',
-		'Source/common/icons.cpp', 'Source/common/xfeutils.cpp', 'Source/common/ThemeEngine.cpp', 'Source/common/ModernEngine.cpp', 'Source/common/startupnotification.cpp',
+	'Source/zoo/Zoo.cpp',
+	'Source/common/icons.cpp', 'Source/common/xfeutils.cpp', 'Source/common/startupnotification.cpp',
 	],
 	include_directories: inc,
 	dependencies: deps,
