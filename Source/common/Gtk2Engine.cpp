@@ -26,14 +26,86 @@ static GtkWidget* statusbar;
 static GtkWidget* hslider;
 static GtkWidget* vslider;
 
-static void init_engine() {
+static void init_engine(FXApp* app) {
 	static FXbool init = false;
 	if (init)
 		return;
 
+    // init gtk
+
     int (*oldErrorHandler)(Display *, XErrorEvent *) = XSetErrorHandler(NULL);
     gtk_init(NULL, NULL);
     XSetErrorHandler(oldErrorHandler);
+
+    // override gtk-color-scheme
+
+    FXColor base_color = app->getBaseColor();
+    FXColor fore_color = app->getForeColor();
+    FXColor back_color = app->getBackColor();
+    FXColor tip_back_color = app->getTipbackColor();
+    FXColor tip_fore_color = app->getTipforeColor();
+    FXColor sel_back_color = app->getSelbackColor();
+    FXColor sel_fore_color = app->getSelforeColor();
+    FXColor sel_hilite_color = app->getHiliteColor();
+    FXColor sel_menu_back_color = app->getSelMenuBackColor();
+    FXColor sel_menu_fore_color = app->getSelMenuTextColor();
+    FXString scheme = FXStringFormat(
+        "base_color:#%02X%02X%02X\n"
+        "fg_color:#%02X%02X%02X\n"
+        "tooltip_bg_color:#%02X%02X%02X\n"
+        "tooltip_fg_color:#%02X%02X%02X\n"
+        "selected_bg_color:#%02X%02X%02X\n"
+        "selected_fg_color:#%02X%02X%02X\n"
+        "text_color:#%02X%02X%02X\n"
+        "bg_color:#%02X%02X%02X",
+        FXREDVAL(back_color), FXGREENVAL(back_color), FXBLUEVAL(back_color), // base color
+        FXREDVAL(fore_color), FXGREENVAL(fore_color), FXBLUEVAL(fore_color), // fore color
+        FXREDVAL(tip_back_color), FXGREENVAL(tip_back_color), FXBLUEVAL(tip_back_color), // tooltip background color
+        FXREDVAL(tip_fore_color), FXGREENVAL(tip_fore_color), FXBLUEVAL(tip_fore_color), // tooltip foreground color
+        FXREDVAL(sel_back_color), FXGREENVAL(sel_back_color), FXBLUEVAL(sel_back_color), // selected background
+        FXREDVAL(sel_fore_color), FXGREENVAL(sel_fore_color), FXBLUEVAL(sel_fore_color), // selected foreground
+        FXREDVAL(fore_color), FXGREENVAL(fore_color), FXBLUEVAL(fore_color), // text color
+        FXREDVAL(base_color), FXGREENVAL(base_color), FXBLUEVAL(base_color)  // back color
+    );
+    GtkSettings* settings = gtk_settings_get_default();
+    g_object_set(settings, "gtk-color-scheme", scheme.text(), NULL);
+    FXString rc = FXStringFormat(
+        "style \"fox\" {\n"
+        "    bg[NORMAL]        = @bg_color\n"
+        "    bg[PRELIGHT]      = \"#%02X%02X%02X\"\n"
+        "    bg[ACTIVE]        = shade(0.9, @bg_color)\n"
+        "    bg[SELECTED]      = @selected_bg_color\n"
+        "    bg[INSENSITIVE]   = shade(1.3, @bg_color)\n"
+        "    fg[NORMAL]        = @fg_color\n"
+        "    fg[PRELIGHT]      = @fg_color\n"
+        "    fg[ACTIVE]        = @fg_color\n"
+        "    fg[SELECTED]      = @selected_fg_color\n"
+        "    fg[INSENSITIVE]   = mix(0.7, @fg_color, @bg_color)\n"
+        "    base[NORMAL]      = @base_color\n"
+        "    base[PRELIGHT]    = @base_color\n"
+        "    base[ACTIVE]      = shade(0.85, @selected_bg_color)\n"
+        "    base[SELECTED]    = @selected_bg_color\n"
+        "    base[INSENSITIVE] = shade(1.3, @bg_color)\n"
+        "    text[NORMAL]      = @text_color\n"
+        "    text[PRELIGHT]    = @text_color\n"
+        "    text[ACTIVE]      = @selected_fg_color\n"
+        "    text[SELECTED]    = @selected_fg_color\n"
+        "    text[INSENSITIVE] = mix(1.3, @text_color, @base_color)\n"
+        "}\n"
+        "class \"GtkWidget\" style:highest \"fox\"\n"
+        "style \"fox-menu\" {\n"
+        "    bg[PRELIGHT]      = \"#%02X%02X%02X\"\n"
+        "    fg[PRELIGHT]      = \"#%02X%02X%02X\"\n"
+        "}\n"
+        "class \"GtkMenuItem\" style:highest \"fox-menu\"\n",
+        FXREDVAL(sel_hilite_color), FXGREENVAL(sel_hilite_color), FXBLUEVAL(sel_hilite_color),  // hilighted background color
+        FXREDVAL(sel_menu_back_color), FXGREENVAL(sel_menu_back_color), FXBLUEVAL(sel_menu_back_color),  // selected menu color
+        FXREDVAL(sel_menu_fore_color), FXGREENVAL(sel_menu_fore_color), FXBLUEVAL(sel_menu_fore_color)  // selected menu color
+    );
+    gtk_rc_parse_string(rc.text());
+    gtk_rc_reset_styles(settings);
+ 
+    // init dummy widgets for rendering
 
 	window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
 	fixed = gtk_fixed_new();
@@ -130,7 +202,7 @@ static void drawGdkPixmap(ThemeEngine::CW_s* c, GdkPixmap* pm)
 
 #define BOILERPLATE(widget) \
     if (c.width == 0 || c.height == 0) return; \
-    init_engine(); \
+    init_engine(c.app); \
     if (!widget) return; \
     GdkPixmap* pm = gdk_pixmap_new(window->window, c.width, c.height, -1); \
     GtkStyle* style = gtk_style_attach(widget->style, pm); \
@@ -348,6 +420,194 @@ void Gtk2Engine::paintArrowButton(CAB_s c)
     gtk_paint_arrow(style, pm, state, shadow, NULL, button, "button", arrow, TRUE, ax, ay, c.arrowSize, c.arrowSize);
 
     DRAW_PIXMAP_AND_FREE
+}
+
+#define MENUBUTTONARROW_WIDTH     11
+#define MENUBUTTONARROW_HEIGHT    5
+
+void Gtk2Engine::paintMenuButton(CMB_s c)
+{
+    BOILERPLATE(button)
+    state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+
+    // widget
+    GtkShadowType shadow = GTK_SHADOW_OUT;
+    if (c.state == STATE_DOWN)
+    {
+        state = GTK_STATE_ACTIVE;
+        shadow = GTK_SHADOW_IN;
+    }
+
+    gtk_paint_box(style, pm, state, shadow, NULL, button, "button",
+            0, 0, c.width, c.height);
+    if (c.focused)
+        gtk_paint_focus(style, pm, state, NULL, button, "button", 0, 0, c.width, c.height);
+
+    DRAW_PIXMAP_AND_FREE
+
+    int tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
+    FXPoint points[3];
+
+    // Position text & icon
+    if (!c.label.empty())
+    {
+        tw = c.lw;
+        th = c.lh;
+    }
+
+    // Icon?
+    if (c.icon)
+    {
+        iw = c.icon->getWidth();
+        ih = c.icon->getHeight();
+    }
+    // Arrows?
+    else if (!(c.options & MENUBUTTON_NOARROWS))
+    {
+        if (c.options & MENUBUTTON_LEFT)
+        {
+            ih = MENUBUTTONARROW_WIDTH;
+            iw = MENUBUTTONARROW_HEIGHT;
+        }
+        else
+        {
+            iw = MENUBUTTONARROW_WIDTH;
+            ih = MENUBUTTONARROW_HEIGHT;
+        }
+    }
+
+    // Keep some room for the arrow!
+    just_x(c, tx, ix, tw, iw);
+    just_y(c, ty, iy, th, ih);
+
+    // Move a bit when pressed
+    if (state)
+    {
+        ++tx;
+        ++ty;
+        ++ix;
+        ++iy;
+    }
+
+    // Draw icon
+    if (c.icon)
+    {
+        if (c.enabled)
+        {
+            c.dc.drawIcon(c.icon, ix, iy);
+        }
+        else
+        {
+            c.dc.drawIconSunken(c.icon, ix, iy);
+        }
+    }
+    // Draw arrows
+    else if (!(c.options & MENUBUTTON_NOARROWS))
+    {
+        // Right arrow
+        if ((c.options & MENUBUTTON_RIGHT) == MENUBUTTON_RIGHT)
+        {
+            if (c.enabled)
+            {
+                c.dc.setForeground(c.textColor);
+            }
+            else
+            {
+                c.dc.setForeground(c.shadowColor);
+            }
+            points[0].x = ix;
+            points[0].y = iy;
+            points[1].x = ix;
+            points[1].y = iy + MENUBUTTONARROW_WIDTH - 1;
+            points[2].x = ix + MENUBUTTONARROW_HEIGHT;
+            points[2].y = (short)(iy + (MENUBUTTONARROW_WIDTH >> 1));
+            c.dc.fillPolygon(points, 3);
+        }
+        // Left arrow
+        else if (c.options & MENUBUTTON_LEFT)
+        {
+            if (c.enabled)
+            {
+                c.dc.setForeground(c.textColor);
+            }
+            else
+            {
+                c.dc.setForeground(c.shadowColor);
+            }
+            points[0].x = ix + MENUBUTTONARROW_HEIGHT;
+            points[0].y = iy;
+            points[1].x = ix + MENUBUTTONARROW_HEIGHT;
+            points[1].y = iy + MENUBUTTONARROW_WIDTH - 1;
+            points[2].x = ix;
+            points[2].y = (short)(iy + (MENUBUTTONARROW_WIDTH >> 1));
+            c.dc.fillPolygon(points, 3);
+        }
+        // Up arrow
+        else if (c.options & MENUBUTTON_UP)
+        {
+            if (c.enabled)
+            {
+                c.dc.setForeground(c.textColor);
+            }
+            else
+            {
+                c.dc.setForeground(c.shadowColor);
+            }
+            points[0].x = (short)(ix + (MENUBUTTONARROW_WIDTH >> 1));
+            points[0].y = iy - 1;
+            points[1].x = ix;
+            points[1].y = iy + MENUBUTTONARROW_HEIGHT;
+            points[2].x = ix + MENUBUTTONARROW_WIDTH;
+            points[2].y = iy + MENUBUTTONARROW_HEIGHT;
+            c.dc.fillPolygon(points, 3);
+        }
+        // Down arrow
+        else
+        {
+            if (c.enabled)
+            {
+                c.dc.setForeground(c.textColor);
+            }
+            else
+            {
+                c.dc.setForeground(c.shadowColor);
+            }
+            points[0].x = ix + 1;
+            points[0].y = iy;
+            points[2].x = ix + MENUBUTTONARROW_WIDTH - 1;
+            points[2].y = iy;
+            points[1].x = (short)(ix + (MENUBUTTONARROW_WIDTH >> 1));
+            points[1].y = iy + MENUBUTTONARROW_HEIGHT;
+            c.dc.fillPolygon(points, 3);
+        }
+    }
+
+    // Draw text
+    if (!c.label.empty())
+    {
+        c.dc.setFont(c.font);
+        if (c.enabled)
+        {
+            c.dc.setForeground(c.textColor);
+            drawLabel(c, tx, ty, tw, th);
+        }
+        else
+        {
+            c.dc.setForeground(c.hiliteColor);
+            drawLabel(c, tx + 1, ty + 1, tw, th);
+            c.dc.setForeground(c.shadowColor);
+            drawLabel(c, tx, ty, tw, th);
+        }
+    }
+
+    // Draw focus
+    if (c.focused)
+    {
+        if (c.enabled)
+        {
+            c.dc.drawFocusRectangle(c.border + 1, c.border + 1, c.width - 2 * c.border - 2, c.height - 2 * c.border - 2);
+        }
+    }
 }
 
 void Gtk2Engine::paintTextField(CTF_s c)
@@ -943,9 +1203,9 @@ void Gtk2Engine::paintScrollBar(CSB_s c)
     {
         as = c.height * ascale;
         ax = c.height / 2 - as / 2;
-        gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, scrollbar, "slider", c.thumbpos + tb, tb, c.thumbsize - tb * 2, c.height - tb * 2, GTK_ORIENTATION_HORIZONTAL);
-        gtk_paint_box(style, pm, state, shadow1, NULL, scrollbar, "hscrollbar", tb, tb, c.height, c.height - tb * 2);
-        gtk_paint_box(style, pm, state, shadow2, NULL, scrollbar, "hscrollbar", c.width - c.height, tb, c.height - tb, c.height - tb * 2);
+        gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, scrollbar, "slider", c.thumbpos + tb + 1, tb, c.thumbsize - tb * 2 - 1, c.height - tb * 2, GTK_ORIENTATION_HORIZONTAL);
+        gtk_paint_box(style, pm, state, shadow1, NULL, scrollbar, "hscrollbar", tb, tb, c.height + 1, c.height - tb * 2);
+        gtk_paint_box(style, pm, state, shadow2, NULL, scrollbar, "hscrollbar", c.width - c.height - 1, tb, c.height - tb + 1, c.height - tb * 2);
         gtk_paint_arrow(style, pm, state, shadow1, NULL, scrollbar, "hscrollbar", GTK_ARROW_LEFT, TRUE, ax, ax, as, as);
         gtk_paint_arrow(style, pm, state, shadow2, NULL, scrollbar, "hscrollbar", GTK_ARROW_RIGHT, TRUE, c.width - as / 2 - c.height / 2, ax, as, as);
     }
@@ -953,9 +1213,9 @@ void Gtk2Engine::paintScrollBar(CSB_s c)
     {
         as = c.width * ascale;
         ax = c.width / 2 - as / 2;
-        gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, scrollbar, "slider", tb, c.thumbpos + tb, c.width - tb * 2, c.thumbsize - tb * 2, GTK_ORIENTATION_VERTICAL);
-        gtk_paint_box(style, pm, state, shadow1, NULL, scrollbar, "vscrollbar", tb, tb, c.width - tb * 2, c.width);
-        gtk_paint_box(style, pm, state, shadow2, NULL, scrollbar, "vscrollbar", tb, c.height - c.width, c.width - tb * 2, c.width - tb);
+        gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, scrollbar, "slider", tb, c.thumbpos + tb + 1, c.width - tb * 2, c.thumbsize - tb * 2 - 1, GTK_ORIENTATION_VERTICAL);
+        gtk_paint_box(style, pm, state, shadow1, NULL, scrollbar, "vscrollbar", tb, tb, c.width - tb * 2, c.width + 1);
+        gtk_paint_box(style, pm, state, shadow2, NULL, scrollbar, "vscrollbar", tb, c.height - c.width - 1, c.width - tb * 2, c.width - tb + 1);
         gtk_paint_arrow(style, pm, state, shadow1, NULL, scrollbar, "vscrollbar", GTK_ARROW_UP, TRUE, ax, ax, as, as);
         gtk_paint_arrow(style, pm, state, shadow2, NULL, scrollbar, "vscrollbar", GTK_ARROW_DOWN, TRUE, ax, c.height - as / 2 - c.width / 2, as, as);
     }

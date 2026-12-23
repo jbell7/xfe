@@ -19,9 +19,9 @@
 class ThemeEngine {
 public:
     // structs for passing relevant data to drawing functions
-    #define _TE_Window_VARS dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
+    #define _TE_Window_VARS getApp(), dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
     struct CW_s { // window
-        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
+        FXApp* app; FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
     };
     virtual void paintWindow(CW_s);
     
@@ -398,6 +398,7 @@ public:
     void paintButton(CB_s c) override;
     void paintToggleButton(CTB_s c) override;
     void paintArrowButton(CAB_s c) override;
+    void paintMenuButton(CMB_s c) override;
     void paintTextField(CTF_s c) override;
     void drawCursor(CTF_s c, FXuint state) override;
     void paintCheckButton(CCB_s c) override;
