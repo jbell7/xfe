@@ -412,6 +412,7 @@ public:
     void paintScrollBar(CSB_s c) override;
     void paintTabItem(CTI_s c) override;
     void paintDragCorner(CDC_s c) override;
+    void paintSlider(CSl_s c) override;
     void paintProgressBar(CPB_s c) override;
     void drawProgressBarInterior(CPB_s c) override;
 };

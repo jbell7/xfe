@@ -220,16 +220,22 @@ static void drawGdkPixmap(ThemeEngine::CW_s* c, GdkPixmap* pm)
     if (c.width == 0 || c.height == 0) return; \
     initEngine(c.app); \
     if (!widget) return; \
-    GdkPixmap* pm = gdk_pixmap_new(window->window, c.width, c.height, -1); \
+    static GdkPixmap* pm = NULL; static gint pmw = 0, pmh = 0; \
+    if (pmw < c.width || pmh < c.height) \
+    { \
+    if (pm) g_object_unref(pm); \
+    pmw = MAX(pmw, c.width); pmh = MAX(pmh, c.height); \
+    pm = gdk_pixmap_new(window->window, pmw, pmh, -1); \
+    } \
     GtkStyle* style = gtk_style_attach(widget->style, pm); \
     [[maybe_unused]] GtkStateType state = c.underCursor ? GTK_STATE_PRELIGHT : GTK_STATE_NORMAL; \
     if (!c.enabled) state = GTK_STATE_INSENSITIVE; \
+    widget->allocation = { 0, 0, c.width, c.height }; \
     gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, "base", 0, 0, c.width, c.height);
 
 #define DRAW_PIXMAP_AND_FREE \
     drawGdkPixmap(&c, pm); \
-    gtk_style_detach(style); \
-    g_object_unref(pm);
+    gtk_style_detach(style);
 
 void Gtk2Engine::paintWindow(CW_s c)
 {
@@ -1306,6 +1312,42 @@ void Gtk2Engine::paintDragCorner(CDC_s c)
     DRAW_PIXMAP_AND_FREE
 }
 
+void Gtk2Engine::paintSlider(CSl_s c)
+{
+    // note on a FOX quirk that drove me insane here;
+    // SLIDER_HORIZONTAL is 0 and can't be bitchecked
+    bool horizontal = !(c.options & SLIDER_VERTICAL);
+    GtkWidget* slider = horizontal ? hslider : vslider;
+    BOILERPLATE(slider)
+
+    GtkAdjustment *adjustment = gtk_range_get_adjustment(GTK_RANGE(slider));
+    if (adjustment) {
+        gtk_adjustment_configure(adjustment, c.pos, c.range[0], c.range[1], c.incr, c.incr, 0);
+    } else {
+        adjustment = GTK_ADJUSTMENT(gtk_adjustment_new(c.pos, c.range[0], c.range[1], c.incr, c.incr, 0));
+        gtk_range_set_adjustment(GTK_RANGE(slider), adjustment);
+    }
+
+    gboolean trough_side_details;
+    gint trough_border;
+    gtk_widget_style_get(slider, "trough-side-details", &trough_side_details, "trough-border", &trough_border, NULL);
+
+    if (trough_side_details)
+    {
+        gint splitx = FXCLAMP(c.headpos + c.headsize / 2, 0, c.width);
+        gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-lower", 0, 0, splitx, c.height);
+        gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-upper", splitx, 0, c.width - splitx, c.height);
+    }
+    else
+    {
+        gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough", 0, 0, c.width, c.height);
+    }
+
+    gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, slider, horizontal ? "hscale" : "vscale", c.headpos, 0, c.headsize, c.height, horizontal ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL);
+
+    DRAW_PIXMAP_AND_FREE
+}
+
 void Gtk2Engine::paintProgressBar(CPB_s c)
 {
     float fraction = (float) c.progress / c.total;
@@ -1322,13 +1364,5 @@ void Gtk2Engine::paintProgressBar(CPB_s c)
 // same as above
 void Gtk2Engine::drawProgressBarInterior(CPB_s c)
 {
-    float fraction = (float) c.progress / c.total;
-    BOILERPLATE(progressbar)
-
-    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progressbar), fraction);
-    gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, progressbar, "trough", 0, 0, c.width, c.height);
-    gtk_paint_box(style, pm, state, GTK_SHADOW_OUT, NULL, progressbar, "bar",
-        style->xthickness, style->ythickness, (c.width - 2 * style->xthickness) * fraction, MAX(0, c.height - 2 * style->ythickness));
-
-    DRAW_PIXMAP_AND_FREE
+    paintProgressBar(c);
 }

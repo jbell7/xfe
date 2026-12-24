@@ -158,7 +158,7 @@ public:
 		new FXTextField(vframe, 20);
 		new FXSpinner(vframe, 20, this, ID_SPINNER);
 		
-		s = new FXSlider(vframe, this, ID_SLIDER, LAYOUT_FILL_X);
+		s = new FXSlider(vframe, this, ID_SLIDER, LAYOUT_FILL_X | LAYOUT_FIX_HEIGHT, 0, 0, 0, 20);
 		s->setRange(0, 100);
 		
 		p = new FXProgressBar(vframe, NULL, 0, LAYOUT_FILL_X | LAYOUT_FIX_HEIGHT, 0, 0, 0, 20);
@@ -205,7 +205,7 @@ int main(int argc, char *argv[])
 	    xdgconfighome = homedir + PATHSEPSTRING CONFIGPATH;
 	}
 
-	FXApp application("Widget Zoo", FXString::null);
+	FXApp application("zoo", FXString::null);
 	application.init(argc, argv);
 	
 	new Zoo(&application);
