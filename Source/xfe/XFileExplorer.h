@@ -108,9 +108,10 @@ protected:
     DirPanel* dirpanel = NULL;
     FilePanel* lpanel = NULL;
     FilePanel* rpanel = NULL;
-    FXDockSite* dock1 = NULL;
-    FXDockSite* dock2 = NULL;
-    FXDockSite* dock3 = NULL;
+    FXDockSite* topdock = NULL;
+    FXDockSite* bottomdock = NULL;
+    FXDockSite* leftdock = NULL;
+    FXDockSite* rightdock = NULL;
     FXString trashfileslocation;
     FXString trashinfolocation;
     FXString startlocation;

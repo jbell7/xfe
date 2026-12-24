@@ -161,7 +161,7 @@ public:
 		s = new FXSlider(vframe, this, ID_SLIDER, LAYOUT_FILL_X);
 		s->setRange(0, 100);
 		
-		p = new FXProgressBar(vframe, NULL, 0, LAYOUT_FILL_X);
+		p = new FXProgressBar(vframe, NULL, 0, LAYOUT_FILL_X | LAYOUT_FIX_HEIGHT, 0, 0, 0, 20);
 		p->setProgress(50);
 		
 		new FXButton(vframe, "Select Color", NULL, this, ID_COLOR);
