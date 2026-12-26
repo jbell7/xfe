@@ -19,9 +19,9 @@
 class ThemeEngine {
 public:
     // structs for passing relevant data to drawing functions
-    #define _TE_Window_VARS getApp(), dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
+    #define _TE_Window_VARS dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
     struct CW_s { // window
-        FXApp* app; FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
+        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
     };
     virtual void paintWindow(CW_s);
     
@@ -259,6 +259,12 @@ public:
                     };
                     virtual void paintTreeItem(CTrI_s c);
 
+            #define _TE_ToolTip_VARS { _TE_Composite_VARS }, label, font, textColor
+            struct CT_s : CC_s {
+                FXString &label; FXFont* &font; FXColor &textColor;
+            };
+            virtual void paintToolTip(CT_s c);
+
         #define _TE_ScrollBar_VARS { _TE_Window_VARS }, range, page, line, pos, barsize, thumbsize, thumbpos, hiliteColor, shadowColor, borderColor, arrowColor, getApp()->reg().readColorEntry("SETTINGS", "scrollbarcolor", FXRGB(237, 233, 227)), dragpoint, mode
         struct CSB_s : CW_s { // scrollbar
             FXint &range; FXint &page; FXint &line; FXint &pos; FXint &barsize; FXint &thumbsize; FXint &thumbpos; FXColor &hiliteColor; FXColor &shadowColor; FXColor &borderColor; FXColor &arrowColor; FXColor scrollbarcolor; FXint &dragpoint; FXuchar &mode;
@@ -409,6 +415,7 @@ public:
     void paintMenuCascade(CMCa_s c) override;
     void paintMenuSeparator(CMS_s c) override;
     void paintMenuTitle(CMT_s c) override;
+    void paintTreeItem(CTrI_s c) override;
     void paintScrollBar(CSB_s c) override;
     void paintTabItem(CTI_s c) override;
     void paintDragCorner(CDC_s c) override;

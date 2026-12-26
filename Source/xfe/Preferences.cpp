@@ -703,7 +703,7 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     relativeresize->setCheck(relative_resize);
 
     // Always show tab bar
-    FXbool always_show_tabbar = getApp()->reg().readUnsignedEntry("OPTIONS", "always_show_tabbar", true);
+    FXbool always_show_tabbar = getApp()->reg().readUnsignedEntry("OPTIONS", "always_show_tabbar", false);
     alwaysshowtabbar->setCheck(always_show_tabbar);
 
     // Restore tabs

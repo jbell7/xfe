@@ -110,6 +110,7 @@ _TE_REDEF_PAINT(MenuSeparator)
 _TE_REDEF_PAINT(MenuCascade)
 _TE_REDEF_PAINT(Packer)
 _TE_REDEF_PAINT(GroupBox)
+_TE_REDEF_PAINT(ToolTip)
 _TE_REDEF_PAINT(DragCorner)
 _TE_REDEF_PAINT(TextField)
 _TE_REDEF_PAINT(ScrollBar)
@@ -199,6 +200,9 @@ long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)
     if (options&TREELIST_ROOT_BOXES)
         x += 4 + indent;
 
+    dc.setForeground(backColor);
+    dc.fillRectangle(0, 0, width, height);
+
     while (item && y < ev->rect.y + ev->rect.h)
     {
         w = item->getWidth(this);
@@ -213,7 +217,7 @@ long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)
             if (options&TREELIST_SHOWS_LINES)
             {
                 hh=h/2;
-                yh=y+hh;
+                yh=y+hh+1;
                 xh=x-indent+(SIDE_SPACING/2);
                 p=item->parent;
                 xp=xh;
@@ -230,7 +234,7 @@ long FXTreeList::onPaint(FXObject*, FXSelector, void* ptr)
                 }
                 if ((options&TREELIST_SHOWS_BOXES) && (item->hasItems() || item->getFirst()))
                 {
-                    if(item->prev || item->parent) dc.fillRectangle(xh,y,1,yh-y-HALFBOX_SIZE);
+                    if(item->prev || item->parent) dc.fillRectangle(xh,y,1,yh-y-HALFBOX_SIZE-1);
                     if(item->next) dc.fillRectangle(xh,yh+HALFBOX_SIZE,1,y+h-yh-HALFBOX_SIZE);
                 }
                 else

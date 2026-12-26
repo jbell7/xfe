@@ -1881,15 +1881,12 @@ void ThemeEngine::paintTextField(CTF_s c){
 
 void ThemeEngine::paintTreeItem(CTrI_s c)
 {
-    dc.setFont(font);
-    dc.setForeground(backColor);
-    dc.fillRectangle(0, c.yy, width, c.hh);
-
     FXIcon* i = state & OPENED ? c.openIcon : c.closedIcon;
     FXint iw=0, ih=0, tw, th;
     FXint xh = c.xx - c.indent - SIDE_SPACING / 2;
     FXint yh = c.yy + c.hh / 2;
 
+    dc.setFont(font);
     dc.setForeground(c.lineColor);
     dc.setBackground(backColor);
     dc.setStipple(STIPPLE_GRAY,pos_x&1,pos_y&1);
@@ -1899,9 +1896,9 @@ void ThemeEngine::paintTreeItem(CTrI_s c)
         dc.setForeground(c.lineColor);
         dc.setBackground(backColor);
         dc.setFillStyle(FILL_OPAQUESTIPPLED);
-        dc.fillRectangle(xh + 4, yh - HALFBOX_SIZE, (SIDE_SPACING/2) - 2, 1);
+        dc.fillRectangle(xh + 4, yh - HALFBOX_SIZE, (SIDE_SPACING / 2) - 2, 1);
         dc.setFillStyle(FILL_SOLID);
-        dc.drawRectangle(xh, yh - HALFBOX_SIZE, HALFBOX_SIZE + HALFBOX_SIZE,HALFBOX_SIZE+HALFBOX_SIZE);
+        dc.drawRectangle(xh, yh - HALFBOX_SIZE, HALFBOX_SIZE + HALFBOX_SIZE, HALFBOX_SIZE + HALFBOX_SIZE);
         dc.setForeground(textColor);
         dc.fillRectangle(xh + 2, yh, HALFBOX_SIZE + HALFBOX_SIZE - 3, 1);
         if(!(options&TREELIST_AUTOSELECT) && !c.expanded){
@@ -1944,6 +1941,32 @@ void ThemeEngine::paintTreeItem(CTrI_s c)
         dc.drawText(c.xx + 2, c.yy + font->getFontAscent() + 2, label);
     }
 }
+
+#define HSPACE  4
+#define VSPACE  2
+
+void ThemeEngine::paintToolTip(CT_s c){
+  const FXchar *beg,*end;
+  FXint tx,ty;
+  dc.setForeground(backColor);
+  dc.fillRectangle(ev->rect.x,ev->rect.y,ev->rect.w,ev->rect.h);
+  dc.setForeground(textColor);
+  dc.setFont(font);
+  dc.drawRectangle(0,0,width-1,height-1);
+  beg=label.text();
+  if(beg){
+    tx=1+HSPACE;
+    ty=1+VSPACE+font->getFontAscent();
+    do{
+      end=beg;
+      while(*end!='\0' && *end!='\n') end++;
+      dc.drawText(tx,ty,beg,end-beg);
+      ty+=font->getFontHeight();
+      beg=end+1;
+      }
+    while(*end!='\0');
+    }
+  }
 
 void ThemeEngine::paintHeaderItem(CHI_s c)
 {

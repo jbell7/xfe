@@ -179,28 +179,28 @@ static void initEngine(FXApp* app) {
 	init = true;
 }
 
-static void drawGdkPixmap(ThemeEngine::CW_s* c, GdkPixmap* pm)
+static FXImage* imgFromGdkPixmap(FXApp* app, GdkPixmap* pm, int width, int height)
 {
     GdkPixbuf* pixbuf = gdk_pixbuf_get_from_drawable(
         NULL, pm, gtk_widget_get_colormap(window),
-        0, 0, 0, 0, c->width, c->height
+        0, 0, 0, 0, width, height
     );
 
     if (!pixbuf)
-        return;
+        return NULL;
 
     int rowstride = gdk_pixbuf_get_rowstride(pixbuf);
     int n_channels = gdk_pixbuf_get_n_channels(pixbuf);
     guchar* pixels = gdk_pixbuf_get_pixels(pixbuf);
 
     FXColor* data = nullptr;
-    FXMALLOC(&data, FXColor, c->width * c->height);
+    FXMALLOC(&data, FXColor, width * height);
 
     // convert to FXColor
-    for (int y = 0; y < c->height; ++y) {
+    for (int y = 0; y < height; ++y) {
         guchar* src = pixels + y * rowstride;
-        FXColor* dst = data + y * c->width;
-        for (int x = 0; x < c->width; ++x) {
+        FXColor* dst = data + y * width;
+        for (int x = 0; x < width; ++x) {
             dst[x] = FXRGB(
                 src[x * n_channels + 0],
                 src[x * n_channels + 1],
@@ -209,16 +209,15 @@ static void drawGdkPixmap(ThemeEngine::CW_s* c, GdkPixmap* pm)
         }
     }
 
-    FXImage img(c->dc.getApp(), data, IMAGE_OWNED, c->width, c->height);
-    img.create();
-    c->dc.drawImage(&img, 0, 0);
-
+    FXImage* img = new FXImage(app, data, IMAGE_OWNED, width, height);
+    img->create();
     g_object_unref(pixbuf);
+    return img;
 }
 
 #define BOILERPLATE(widget) \
     if (c.width == 0 || c.height == 0) return; \
-    initEngine(c.app); \
+    initEngine(c.dc.getApp()); \
     if (!widget) return; \
     static GdkPixmap* pm = NULL; static gint pmw = 0, pmh = 0; \
     if (pmw < c.width || pmh < c.height) \
@@ -234,7 +233,8 @@ static void drawGdkPixmap(ThemeEngine::CW_s* c, GdkPixmap* pm)
     gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, "base", 0, 0, c.width, c.height);
 
 #define DRAW_PIXMAP_AND_FREE \
-    drawGdkPixmap(&c, pm); \
+    FXImage* img = imgFromGdkPixmap(c.dc.getApp(), pm, c.width, c.height); \
+    if (img) { c.dc.drawImage(img, 0, 0); free(img); } \
     gtk_style_detach(style);
 
 void Gtk2Engine::paintWindow(CW_s c)
@@ -1207,6 +1207,108 @@ void Gtk2Engine::paintMenuTitle(CMT_s c)
     }
 }
 
+// same as the base engine but we use gtk_paint_arrow as boxes when lines aren't shown
+void Gtk2Engine::paintTreeItem(CTrI_s c)
+{
+    const int boxsize = HALFBOX_SIZE * 2;
+    // cache right and down arrows
+    static FXImage* arrow_right;
+    static FXImage* arrow_down;
+    if (!arrow_right)
+    {
+        GdkPixmap* pm = gdk_pixmap_new(window->window, boxsize, boxsize, -1);
+
+        gdk_draw_rectangle(pm, window->style->base_gc[GTK_STATE_NORMAL], true, 0, 0, boxsize, boxsize);
+        gtk_paint_arrow(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, NULL, "arrow", GTK_ARROW_RIGHT, true,
+            0, 0, boxsize, boxsize);
+
+        arrow_right = imgFromGdkPixmap(c.dc.getApp(), pm, boxsize, boxsize);
+
+        g_object_unref(pm);
+    }
+    if (!arrow_down)
+    {
+        GdkPixmap* pm = gdk_pixmap_new(window->window, boxsize, boxsize, -1);
+
+        gdk_draw_rectangle(pm, window->style->base_gc[GTK_STATE_NORMAL], true, 0, 0, boxsize, boxsize);
+        gtk_paint_arrow(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, NULL, "arrow", GTK_ARROW_DOWN, true,
+            0, 0, boxsize, boxsize);
+
+        arrow_down = imgFromGdkPixmap(c.dc.getApp(), pm, boxsize, boxsize);
+
+        g_object_unref(pm);
+    }
+
+
+    FXIcon* i = c.state & OPENED ? c.openIcon : c.closedIcon;
+    FXint iw=0, ih=0, tw, th;
+    FXint xh = c.xx - c.indent - SIDE_SPACING / 2;
+    FXint yh = c.yy + c.hh / 2;
+
+    c.dc.setFont(c.font);
+    c.dc.setForeground(c.lineColor);
+    c.dc.setBackground(c.backColor);
+    c.dc.setStipple(STIPPLE_GRAY,c.pos_x&1,c.pos_y&1);
+
+    // draw boxes
+    if ((c.options&TREELIST_SHOWS_BOXES) && c.hasItems) {
+        bool expanded = (c.options&TREELIST_AUTOSELECT) || c.expanded;
+        if (c.options & TREELIST_SHOWS_LINES)
+        {
+            c.dc.setForeground(c.lineColor);
+            c.dc.setBackground(c.backColor);
+            c.dc.setFillStyle(FILL_OPAQUESTIPPLED);
+            c.dc.fillRectangle(xh + 4, yh - HALFBOX_SIZE, (SIDE_SPACING/2) - 2, 1);
+            c.dc.setFillStyle(FILL_SOLID);
+            c.dc.drawRectangle(xh, yh - HALFBOX_SIZE, boxsize, boxsize);
+            c.dc.setForeground(c.textColor);
+            c.dc.fillRectangle(xh + 2, yh, boxsize - 3, 1);
+            if(!expanded){
+                c.dc.fillRectangle(xh + 4, yh - HALFBOX_SIZE + 2, 1, boxsize - 3);
+            }
+        }
+        else
+        {
+            c.dc.drawImage(expanded ? arrow_down : arrow_right, xh, yh - HALFBOX_SIZE);
+        }
+    }
+
+    // draw icon
+    c.xx += SIDE_SPACING / 2;
+    if (i)
+    {
+        iw=i->getWidth();
+        ih=i->getHeight();
+        c.dc.drawIcon(i, c.xx, c.yy + (c.hh - ih)/2);
+        c.xx += ICON_SPACING + iw;
+    }
+
+    // draw text
+    if (!c.label.empty())
+    {
+        tw = 4 + c.font->getTextWidth(c.label.text(),c.label.length());
+        th = 4 + c.font->getFontHeight();
+        c.yy += (c.hh - th) / 2;
+        if (c.selected) {
+            c.dc.setForeground(c.selbackColor);
+            c.dc.fillRectangle(c.xx,  c.yy, tw, th);
+        }
+
+        if(c.iFocused){
+            c.dc.drawFocusRectangle(c.xx+1,c.yy+1,tw-2,th-2);
+        }
+
+        if (!c.enabled) {
+            c.dc.setForeground(makeShadowColor(c.backColor));
+        } else if (c.selected) {
+            c.dc.setForeground(c.seltextColor);
+        } else {
+            c.dc.setForeground(c.textColor);
+        }
+        c.dc.drawText(c.xx + 2, c.yy + c.font->getFontAscent() + 2, c.label);
+    }
+}
+
 void Gtk2Engine::paintScrollBar(CSB_s c)
 {
     bool horizontal = c.options & SCROLLBAR_HORIZONTAL;
@@ -1334,9 +1436,18 @@ void Gtk2Engine::paintSlider(CSl_s c)
 
     if (trough_side_details)
     {
-        gint splitx = FXCLAMP(c.headpos + c.headsize / 2, 0, c.width);
-        gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-lower", 0, 0, splitx, c.height);
-        gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-upper", splitx, 0, c.width - splitx, c.height);
+        if (horizontal)
+        {
+            gint splitx = FXCLAMP(c.headpos + c.headsize / 2, 0, c.width);
+            gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-lower", 0, 0, splitx, c.height);
+            gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-upper", splitx, 0, c.width - splitx, c.height);
+        }
+        else
+        {
+            gint splity = FXCLAMP(c.headpos + c.headsize / 2, 0, c.height);
+            gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-lower", 0, 0, c.width, splity);
+            gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, slider, "trough-upper", 0, splity, c.width, c.height - splity);
+        }
     }
     else
     {

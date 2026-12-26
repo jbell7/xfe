@@ -282,7 +282,6 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
     FXbool tools_shown = FXIntVal(key.section(';', 0));
     int tools_galley = FXIntVal(key.section(';', 2));
     
-    keydef = FXString("1") + ";" + FXStringVal(LAYOUT_SIDE_TOP) + ";" + FXStringVal(LAYOUT_DOCK_SAME); // Same galley
     key = getApp()->reg().readStringEntry("OPTIONS", "paneltoolbar", keydef.text());
     FXbool panel_shown = FXIntVal(key.section(';', 0));
     int panel_galley = FXIntVal(key.section(';', 2));
@@ -292,7 +291,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
     FXbool address_shown = FXIntVal(key.section(';', 0));
     int address_galley = FXIntVal(key.section(';', 2));
   
-    keydef = FXString("1") + ";" + FXStringVal(LAYOUT_SIDE_TOP) + ";" + FXStringVal(LAYOUT_DOCK_SAME); // Same galley
+    keydef = FXString("0") + ";" + FXStringVal(LAYOUT_SIDE_TOP) + ";" + FXStringVal(LAYOUT_DOCK_SAME); // Same galley
     key = getApp()->reg().readStringEntry("OPTIONS", "tabtoolbar", keydef.text());
     FXbool tab_shown = FXIntVal(key.section(';', 0));
     int tab_galley = FXIntVal(key.section(';', 2));
@@ -370,7 +369,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
         if (top[i] == 0)
         {            
             FXToolBarShell* dragshell1 = new FXToolBarShell(this, FRAME_NONE);
-            generaltoolbar = new FXToolBar(topdock, dragshell1, general_galley | FRAME_NONE | LAYOUT_SIDE_TOP);
+            generaltoolbar = new FXToolBar(topdock, dragshell1, general_galley | FRAME_NONE | LAYOUT_SIDE_TOP | LAYOUT_FILL_Y);
             new FXToolBarGrip(generaltoolbar, generaltoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
             generaltoolbar->hide();
         }
@@ -379,7 +378,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
         if (top[i] == 1)
         {            
             FXToolBarShell* dragshell2 = new FXToolBarShell(this, FRAME_NONE);
-            toolstoolbar = new FXToolBar(topdock, dragshell2, tools_galley | FRAME_NONE | LAYOUT_SIDE_TOP);
+            toolstoolbar = new FXToolBar(topdock, dragshell2, tools_galley | FRAME_NONE | LAYOUT_SIDE_TOP | LAYOUT_FILL_Y);
             new FXToolBarGrip(toolstoolbar, toolstoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
             toolstoolbar->hide();
         }
@@ -388,15 +387,16 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
         if (top[i] == 2)
         {
             FXToolBarShell* dragshell3 = new FXToolBarShell(this, FRAME_NONE);
-            paneltoolbar = new FXToolBar(topdock, dragshell3, panel_galley | FRAME_NONE | LAYOUT_SIDE_TOP);
+            paneltoolbar = new FXToolBar(topdock, dragshell3, panel_galley | FRAME_NONE | LAYOUT_SIDE_TOP | LAYOUT_FILL_Y);
             new FXToolBarGrip(paneltoolbar, paneltoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            paneltoolbar->hide();
         }
         
         // Address toolbar
         if (top[i] == 3)
         {
             FXToolBarShell* dragshell4 = new FXToolBarShell(this, FRAME_NONE);
-            addresstoolbar = new FXToolBar(topdock, dragshell4, address_galley | FRAME_NONE | LAYOUT_SIDE_TOP | LAYOUT_FILL_X);
+            addresstoolbar = new FXToolBar(topdock, dragshell4, address_galley | FRAME_NONE | LAYOUT_SIDE_TOP | LAYOUT_FILL_X | LAYOUT_FILL_Y);
             new FXToolBarGrip(addresstoolbar, addresstoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
         }
 
@@ -404,8 +404,9 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
         if (top[i] == 4)
         {
             FXToolBarShell* dragshell5 = new FXToolBarShell(this, FRAME_NONE);
-            tabtoolbar = new FXToolBar(topdock, dragshell5, tab_galley | FRAME_NONE | LAYOUT_SIDE_TOP);
+            tabtoolbar = new FXToolBar(topdock, dragshell5, tab_galley | FRAME_NONE | LAYOUT_SIDE_TOP | LAYOUT_FILL_Y);
             new FXToolBarGrip(tabtoolbar, tabtoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            tabtoolbar->hide();
         }
     }
 
@@ -436,6 +437,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
             FXToolBarShell* dragshell3 = new FXToolBarShell(this, FRAME_NONE);
             paneltoolbar = new FXToolBar(bottomdock, dragshell3, panel_galley | FRAME_NONE | LAYOUT_SIDE_BOTTOM);
             new FXToolBarGrip(paneltoolbar, paneltoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            paneltoolbar->hide();
         }
 
         // Address toolbar
@@ -452,6 +454,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
             FXToolBarShell* dragshell5 = new FXToolBarShell(this, FRAME_NONE);
             tabtoolbar = new FXToolBar(bottomdock, dragshell5, tab_galley | FRAME_NONE | LAYOUT_SIDE_BOTTOM);
             new FXToolBarGrip(tabtoolbar, tabtoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            tabtoolbar->hide();
         }
     }
 
@@ -482,6 +485,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
             FXToolBarShell* dragshell3 = new FXToolBarShell(this, FRAME_NONE);
             paneltoolbar = new FXToolBar(leftdock, dragshell3, panel_galley | FRAME_NONE | LAYOUT_SIDE_LEFT);
             new FXToolBarGrip(paneltoolbar, paneltoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            paneltoolbar->hide();
         }
         
         // Address toolbar
@@ -498,6 +502,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
             FXToolBarShell* dragshell5 = new FXToolBarShell(this, FRAME_NONE);
             tabtoolbar = new FXToolBar(leftdock, dragshell5, tab_galley | FRAME_NONE | LAYOUT_SIDE_LEFT);
             new FXToolBarGrip(tabtoolbar, tabtoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            tabtoolbar->hide();
         }
     }
 
@@ -528,6 +533,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
             FXToolBarShell* dragshell3 = new FXToolBarShell(this, FRAME_NONE);
             paneltoolbar = new FXToolBar(rightdock, dragshell3, panel_galley | FRAME_NONE | LAYOUT_SIDE_RIGHT);
             new FXToolBarGrip(paneltoolbar, paneltoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            paneltoolbar->hide();
         }
 
         // Address toolbar
@@ -544,6 +550,7 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
             FXToolBarShell* dragshell5 = new FXToolBarShell(this, FRAME_NONE);
             tabtoolbar = new FXToolBar(rightdock, dragshell5, tab_galley | FRAME_NONE | LAYOUT_SIDE_RIGHT);
             new FXToolBarGrip(tabtoolbar, tabtoolbar, FXToolBar::ID_TOOLBARGRIP, TOOLBARGRIP_DOUBLE);
+            tabtoolbar->hide();
         }
     }
 
@@ -3488,7 +3495,7 @@ void XFileExplorer::create()
 
     file_tooltips = getApp()->reg().readUnsignedEntry("SETTINGS", "file_tooltips", true);
     relative_resize = getApp()->reg().readUnsignedEntry("SETTINGS", "relative_resize", true);
-    always_show_tabbar = getApp()->reg().readUnsignedEntry("OPTIONS", "always_show_tabbar", true);
+    always_show_tabbar = getApp()->reg().readUnsignedEntry("OPTIONS", "always_show_tabbar", false);
 
     // Wheel scrolling
     int wheellines = getApp()->reg().readUnsignedEntry("SETTINGS", "wheellines", 5);
@@ -6474,7 +6481,7 @@ long XFileExplorer::onUpdFileMan(FXObject* sender, FXSelector, void*)
     }
     else
     {
-        if (tabbuttons->getNumActiveTabs() == 0)
+        if (tabbuttons->getNumActiveTabs() <= 1)
         {
             tabtoolbar->hide();
         }
