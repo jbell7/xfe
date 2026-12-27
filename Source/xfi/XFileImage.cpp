@@ -1673,9 +1673,8 @@ long XFileImage::onCmdAbout(FXObject*, FXSelector, void*)
 
     msg.format(_("X File Image Version %s is a simple image viewer.\n\n"), VERSION);
     msg += COPYRIGHT;
-    MessageBox about(this, _("About X File Image"), msg.text(), xfiicon, BOX_OK | DECOR_TITLE | DECOR_BORDER,
-                     JUSTIFY_CENTER_X | ICON_BEFORE_TEXT | LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FILL_X |
-                     LAYOUT_FILL_Y);
+    MessageBox about(this, _("About X File Image"), msg.text(), xfiicon, (+BOX_OK | DECOR_TITLE | DECOR_BORDER),
+                     (+JUSTIFY_CENTER_X | ICON_BEFORE_TEXT | LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FILL_X | LAYOUT_FILL_Y));
     about.execute(PLACEMENT_OWNER);
 
     filelist->setFocus();

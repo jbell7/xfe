@@ -1,13 +1,23 @@
 
 #include <fx.h>
 #include <gdk/gdk.h>
+#include <gtk-2.0/gdk/gdkx.h>
 #include <gtk-2.0/gtk/gtk.h>
 #include <X11/Xlib.h>
 
 #include "fxdefs.h"
 #include "ThemeEngine.h"
 
-static GtkWidget* window;
+class DCWindowExpose : public FXDCWindow {
+public:
+    FXDrawable* getSurface() const { return surface; }
+};
+
+static GdkPixmap* pm = NULL;
+static gint pmw = 0, pmh = 0;
+
+static GtkWidget* window; // used as main root window
+static GtkWidget* window2; // used for paintWindow. This is done so the primary background color doesn't change in BOILERPLATE
 static GtkWidget* fixed;
 static GtkWidget* button;
 static GtkWidget* entry;
@@ -26,6 +36,7 @@ static GtkWidget* statusbar;
 static GtkWidget* hslider;
 static GtkWidget* vslider;
 static GtkWidget* progressbar;
+static GtkWidget* treeview;
 
 static void initEngine(FXApp* app) {
 	static FXbool init = false;
@@ -41,8 +52,8 @@ static void initEngine(FXApp* app) {
     // override gtk-color-scheme
 
     FXColor base_color = app->getBaseColor();
-    FXColor fore_color = app->getForeColor();
     FXColor back_color = app->getBackColor();
+    FXColor fore_color = app->getForeColor();
     FXColor tip_back_color = app->getTipbackColor();
     FXColor tip_fore_color = app->getTipforeColor();
     FXColor sel_back_color = app->getSelbackColor();
@@ -51,6 +62,8 @@ static void initEngine(FXApp* app) {
     FXColor sel_menu_back_color = app->getSelMenuBackColor();
     FXColor sel_menu_fore_color = app->getSelMenuTextColor();
     FXColor border_color = app->getBorderColor();
+    FXColor shadow_color = app->getShadowColor();
+    FXColor hi_sel_back_color = makeHiliteColor(sel_back_color);
     FXString scheme = FXStringFormat(
         "base_color:#%02X%02X%02X\n"
         "fg_color:#%02X%02X%02X\n"
@@ -63,8 +76,10 @@ static void initEngine(FXApp* app) {
         "hilite_color:#%02X%02X%02X\n"
         "menu_bg_prelight_color:#%02X%02X%02X\n"
         "menu_fg_prelight_color:#%02X%02X%02X\n"
-        "border_color:#%02X%02X%02X",
-        FXREDVAL(back_color), FXGREENVAL(back_color), FXBLUEVAL(back_color), // base color
+        "border_color:#%02X%02X%02X\n"
+        "shadow_color:#%02X%02X%02X\n"
+        "hilite_sel_bg_color:#%02X%02X%02X\n",
+        FXREDVAL(back_color), FXGREENVAL(back_color), FXBLUEVAL(back_color), // base color (back color and base is flipped in FOX)
         FXREDVAL(fore_color), FXGREENVAL(fore_color), FXBLUEVAL(fore_color), // fore color
         FXREDVAL(tip_back_color), FXGREENVAL(tip_back_color), FXBLUEVAL(tip_back_color), // tooltip background color
         FXREDVAL(tip_fore_color), FXGREENVAL(tip_fore_color), FXBLUEVAL(tip_fore_color), // tooltip foreground color
@@ -75,52 +90,59 @@ static void initEngine(FXApp* app) {
         FXREDVAL(sel_hilite_color), FXGREENVAL(sel_hilite_color), FXBLUEVAL(sel_hilite_color),  // hilighted background color
         FXREDVAL(sel_menu_back_color), FXGREENVAL(sel_menu_back_color), FXBLUEVAL(sel_menu_back_color),  // selected menu color
         FXREDVAL(sel_menu_fore_color), FXGREENVAL(sel_menu_fore_color), FXBLUEVAL(sel_menu_fore_color),  // selected menu color
-        FXREDVAL(border_color), FXGREENVAL(border_color), FXBLUEVAL(border_color)  // back color
+        FXREDVAL(border_color), FXGREENVAL(border_color), FXBLUEVAL(border_color),  // back color
+        FXREDVAL(shadow_color), FXGREENVAL(shadow_color), FXBLUEVAL(shadow_color),  // shadow color
+        FXREDVAL(hi_sel_back_color), FXGREENVAL(hi_sel_back_color), FXBLUEVAL(hi_sel_back_color)  // shadow color
     );
     GtkSettings* settings = gtk_settings_get_default();
     g_object_set(settings, "gtk-color-scheme", scheme.text(), NULL);
     gtk_rc_parse_string(
         "style \"fox\" {\n"
-        "    bg[NORMAL]        = @bg_color\n"
-        "    bg[PRELIGHT]      = @hilite_color\n"
-        "    bg[ACTIVE]        = shade(0.9, @bg_color)\n"
-        "    bg[SELECTED]      = @selected_bg_color\n"
-        "    bg[INSENSITIVE]   = shade(1.3, @bg_color)\n"
-        "    fg[NORMAL]        = @fg_color\n"
-        "    fg[PRELIGHT]      = @fg_color\n"
-        "    fg[ACTIVE]        = @fg_color\n"
-        "    fg[SELECTED]      = @selected_fg_color\n"
-        "    fg[INSENSITIVE]   = mix(0.7, @fg_color, @bg_color)\n"
-        "    base[NORMAL]      = @base_color\n"
-        "    base[PRELIGHT]    = @base_color\n"
-        "    base[ACTIVE]      = shade(0.85, @selected_bg_color)\n"
-        "    base[SELECTED]    = @selected_bg_color\n"
-        "    base[INSENSITIVE] = shade(1.3, @bg_color)\n"
-        "    text[NORMAL]      = @text_color\n"
-        "    text[PRELIGHT]    = @text_color\n"
-        "    text[ACTIVE]      = @selected_fg_color\n"
-        "    text[SELECTED]    = @selected_fg_color\n"
-        "    text[INSENSITIVE] = mix(1.3, @text_color, @base_color)\n"
+        "    bg[NORMAL] = @bg_color\n"
+        "    bg[PRELIGHT] = mix(0.333, shade(0.666, @hilite_sel_bg_color), @base_color)\n"
+        "    bg[ACTIVE] = @bg_color\n"
+        "    bg[SELECTED] = @selected_bg_color\n"
+        "    bg[INSENSITIVE] = @bg_color\n"
+        "    fg[NORMAL] = @fg_color\n"
+        "    fg[PRELIGHT] = @fg_color\n"
+        "    fg[ACTIVE] = @fg_color\n"
+        "    fg[SELECTED] = @selected_fg_color\n"
+        "    fg[INSENSITIVE] = @border_color\n"
+        "    base[NORMAL] = @base_color\n"
+        "    base[PRELIGHT] = @base_color\n"
+        "    base[ACTIVE] = @hilite_color\n"
+        "    base[SELECTED] = @selected_bg_color\n"
+        "    base[INSENSITIVE] = @bg_color\n"
+        "    text[NORMAL] = @text_color\n"
+        "    text[PRELIGHT] = @text_color\n"
+        "    text[ACTIVE] = @selected_fg_color\n"
+        "    text[SELECTED] = @selected_fg_color\n"
+        "    text[INSENSITIVE] = @border_color\n"
         "}\n"
-        "class \"GtkWidget\" style:highest \"fox\"\n"
+        "class \"GtkWidget\" style \"fox\"\n"
         "style \"fox-menu\" {\n"
-        "    bg[PRELIGHT]      = @menu_bg_prelight_color\n"
-        "    fg[PRELIGHT]      = @menu_fg_prelight_color\n"
+        "    bg[PRELIGHT] = @menu_bg_prelight_color\n"
+        "    fg[PRELIGHT] = @menu_fg_prelight_color\n"
         "}\n"
-        "class \"GtkMenuItem\" style:highest \"fox-menu\"\n"
+        "class \"GtkMenuItem\" style \"fox-menu\"\n"
         "style \"fox-menu-separator\" {\n"
         "    bg[NORMAL] = @border_color\n"
         "    bg[PRELIGHT] = @border_color\n"
         "    bg[ACTIVE] = @border_color\n"
         "    bg[INSENSITIVE] = @border_color\n"
         "}\n"
-        "class \"GtkSeparatorMenuItem\" style:highest \"fox-menu-separator\"\n"
-    );
+        "class \"GtkSeparatorMenuItem\" style \"fox-menu-separator\"\n"
+        "style \"fox-header-item\" {\n"
+        "    bg[SELECTED] = mix(0.333, shade(0.666, @hilite_sel_bg_color), @base_color)\n"
+        "}\n"
+        "widget_class \"*.<GtkTreeView>.<GtkButton>\" style \"fox-header-item\"\n"
+        );
     gtk_rc_reset_styles(settings);
  
     // init dummy widgets for rendering
 
 	window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    window2 = gtk_window_new(GTK_WINDOW_POPUP);
 	fixed = gtk_fixed_new();
     button = gtk_button_new();
     entry = gtk_entry_new();
@@ -139,6 +161,7 @@ static void initEngine(FXApp* app) {
     hslider = gtk_hscale_new(NULL);
     vslider = gtk_vscale_new(NULL);
     progressbar = gtk_progress_bar_new();
+    treeview = gtk_tree_view_new();
 	gtk_container_add(GTK_CONTAINER(window), fixed);
     gtk_container_add(GTK_CONTAINER(fixed), button);
     gtk_container_add(GTK_CONTAINER(fixed), entry);
@@ -157,7 +180,9 @@ static void initEngine(FXApp* app) {
     gtk_container_add(GTK_CONTAINER(fixed), hslider);
     gtk_container_add(GTK_CONTAINER(fixed), vslider);
     gtk_container_add(GTK_CONTAINER(fixed), progressbar);
+    gtk_container_add(GTK_CONTAINER(fixed), treeview);
     gtk_widget_realize(window);
+    gtk_widget_realize(window2);
     gtk_widget_realize(button);
     gtk_widget_realize(entry);
     gtk_widget_realize(check_button);
@@ -175,6 +200,11 @@ static void initEngine(FXApp* app) {
     gtk_widget_realize(hslider);
     gtk_widget_realize(vslider);
     gtk_widget_realize(progressbar);
+    gtk_widget_realize(treeview);
+    gtk_tree_view_append_column((GtkTreeView*)treeview, gtk_tree_view_column_new());
+    gtk_tree_view_append_column((GtkTreeView*)treeview, gtk_tree_view_column_new());
+    gtk_tree_view_append_column((GtkTreeView*)treeview, gtk_tree_view_column_new());
+    gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(treeview), true);
 
 	init = true;
 }
@@ -216,27 +246,35 @@ static FXImage* imgFromGdkPixmap(FXApp* app, GdkPixmap* pm, int width, int heigh
 }
 
 #define BOILERPLATE(widget) \
-    if (c.width == 0 || c.height == 0) return; \
     initEngine(c.dc.getApp()); \
-    if (!widget) return; \
-    static GdkPixmap* pm = NULL; static gint pmw = 0, pmh = 0; \
+    if (c.width == 0 || c.height == 0 || !widget) return; \
     if (pmw < c.width || pmh < c.height) \
     { \
-    if (pm) g_object_unref(pm); \
-    pmw = MAX(pmw, c.width); pmh = MAX(pmh, c.height); \
-    pm = gdk_pixmap_new(window->window, pmw, pmh, -1); \
+        if (pm) g_object_unref(pm); \
+        pmw = MAX(pmw, c.width); pmh = MAX(pmh, c.height); \
+        pm = gdk_pixmap_new(window->window, pmw, pmh, -1); \
     } \
+    widget->allocation = { 0, 0, c.width, c.height }; \
+    GdkColor backColor = { 0, \
+        static_cast<guint16>(FXREDVAL(c.backColor)*256), \
+        static_cast<guint16>(FXGREENVAL(c.backColor)*256), \
+        static_cast<guint16>(FXBLUEVAL(c.backColor)*256) \
+    }; /*widgets inherit colors from gtkrc by default*/ \
+    gtk_widget_modify_bg(widget, GTK_STATE_NORMAL, &backColor); \
     GtkStyle* style = gtk_style_attach(widget->style, pm); \
     [[maybe_unused]] GtkStateType state = c.underCursor ? GTK_STATE_PRELIGHT : GTK_STATE_NORMAL; \
     if (!c.enabled) state = GTK_STATE_INSENSITIVE; \
     else if (c.hasSelection) state = GTK_STATE_SELECTED; \
-    /*else if (c.focused) state = GTK_STATE_ACTIVE;*/ \
-    widget->allocation = { 0, 0, c.width, c.height }; \
     gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, "base", 0, 0, c.width, c.height);
 
-#define DRAW_PIXMAP_AND_FREE \
-    FXImage* img = imgFromGdkPixmap(c.dc.getApp(), pm, c.width, c.height); \
-    if (img) { c.dc.drawImage(img, 0, 0); free(img); } \
+#define DRAW_PIXMAP \
+    gdk_flush(); \
+    XCopyArea( \
+        (Display*)c.dc.getApp()->getDisplay(), \
+        GDK_PIXMAP_XID(pm), \
+        static_cast<DCWindowExpose&>(c.dc).getSurface()->id(), \
+        GDK_GC_XGC(style->fg_gc[state]), 0, 0, c.width, c.height, 0, 0 \
+    ); \
     gtk_style_detach(style);
 
 #define ALLOCATE_MENU_ITEM(tx, ty, ix, iy, icon) \
@@ -246,9 +284,11 @@ static FXImage* imgFromGdkPixmap(FXApp* app, GdkPixmap* pm, int width, int heigh
 
 void Gtk2Engine::paintWindow(CW_s c)
 {
-    BOILERPLATE(window)
+    BOILERPLATE(window2)
 
-    DRAW_PIXMAP_AND_FREE
+    gtk_paint_box(style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, "base", 0, 0, c.width, c.height);
+
+    DRAW_PIXMAP
 }
 
 void Gtk2Engine::paintButton(CB_s c)
@@ -269,10 +309,10 @@ void Gtk2Engine::paintButton(CB_s c)
     if (c.focused)
     	gtk_paint_focus(style, pm, state, NULL, button, "button", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     // icon and text
-    int tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
+    FXint tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
     if (!c.label.empty())
     {
         tw = c.lw;
@@ -309,14 +349,10 @@ void Gtk2Engine::paintButton(CB_s c)
 void Gtk2Engine::paintToggleButton(CTB_s c)
 {
     BOILERPLATE(button)
+    state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
 
     // widget
-    GtkShadowType shadow = GTK_SHADOW_OUT;
-    if (c.state == STATE_DOWN)
-    {
-        state = GTK_STATE_ACTIVE;
-        shadow = GTK_SHADOW_IN;
-    }
+    GtkShadowType shadow = c.state == STATE_DOWN ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
 
     if ((c.underCursor && c.enabled) || c.state == STATE_DOWN || !(c.options & BUTTON_TOOLBAR))
         gtk_paint_box(style, pm, state, shadow, NULL, button, "button",
@@ -324,22 +360,17 @@ void Gtk2Engine::paintToggleButton(CTB_s c)
     if (c.focused)
         gtk_paint_focus(style, pm, state, NULL, button, "button", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     int tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
 
     // Place text & icon
-    if (state && !c.altlabel.empty())
+    if (c.state && !c.label.empty())
     {
         tw = c.lw;
         th = c.lh;
     }
-    else if (!c.label.empty())
-    {
-        tw = c.lw;
-        th = c.lh;
-    }
-    if (state && c.alticon)
+    if (c.state && c.alticon)
     {
         iw = c.alticon->getWidth();
         ih = c.alticon->getHeight();
@@ -385,15 +416,11 @@ void Gtk2Engine::paintToggleButton(CTB_s c)
             c.dc.setForeground(c.textColor);
             drawLabel(c, tx, ty, tw, th);
         }
-        if (c.focused)
-        {
-            c.dc.drawFocusRectangle(c.border + 1, c.border + 1, c.width - 2 * c.border - 2, c.height - 2 * c.border - 2);
-        }
     }
     // Draw grayed-out state
     else
     {
-        if (state && c.alticon)
+        if (c.state && c.alticon)
         {
             c.dc.drawIconSunken(c.alticon, ix, iy);
         }
@@ -401,20 +428,16 @@ void Gtk2Engine::paintToggleButton(CTB_s c)
         {
             c.dc.drawIconSunken(c.icon, ix, iy);
         }
-        if (state && !c.altlabel.empty())
+        if (c.state && !c.altlabel.empty())
         {
             c.dc.setFont(c.font);
-            c.dc.setForeground(c.hiliteColor);
-            drawLabelAlt(c, tx + 1, ty + 1, tw, th);
-            c.dc.setForeground(c.shadowColor);
+            c.dc.setForeground(c.borderColor);
             drawLabelAlt(c, tx, ty, tw, th);
         }
         else if (!c.label.empty())
         {
             c.dc.setFont(c.font);
-            c.dc.setForeground(c.hiliteColor);
-            drawLabel(c, tx + 1, ty + 1, tw, th);
-            c.dc.setForeground(c.shadowColor);
+            c.dc.setForeground(c.borderColor);
             drawLabel(c, tx, ty, tw, th);
         }
     }
@@ -429,16 +452,13 @@ void Gtk2Engine::paintArrowButton(CAB_s c)
     else if (c.options & ARROW_UP) arrow = GTK_ARROW_UP;
     else if (c.options & ARROW_DOWN) arrow = GTK_ARROW_DOWN;
 
-    int ax = c.width / 2 - c.arrowSize / 2;
-    int ay = c.height / 2 - c.arrowSize / 2;
+    FXint ax = c.width / 2 - c.arrowSize / 2;
+    FXint ay = c.height / 2 - c.arrowSize / 2;
 
     // widget
     GtkShadowType shadow = GTK_SHADOW_OUT;
     if (c.state == STATE_DOWN)
-    {
-        state = GTK_STATE_ACTIVE;
         shadow = GTK_SHADOW_IN;
-    }
 
     if ((c.underCursor && c.enabled) || !(c.options & ARROW_TOOLBAR))
         gtk_paint_box(style, pm, state, shadow, NULL, button, "button",
@@ -448,7 +468,7 @@ void Gtk2Engine::paintArrowButton(CAB_s c)
 
     gtk_paint_arrow(style, pm, state, shadow, NULL, button, "button", arrow, TRUE, ax, ay, c.arrowSize, c.arrowSize);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 }
 
 #define MENUBUTTONARROW_WIDTH     11
@@ -460,21 +480,16 @@ void Gtk2Engine::paintMenuButton(CMB_s c)
     state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
 
     // widget
-    GtkShadowType shadow = GTK_SHADOW_OUT;
-    if (c.state == STATE_DOWN)
-    {
-        state = GTK_STATE_ACTIVE;
-        shadow = GTK_SHADOW_IN;
-    }
+    GtkShadowType shadow = c.state == STATE_DOWN ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
 
     gtk_paint_box(style, pm, state, shadow, NULL, button, "button",
             0, 0, c.width, c.height);
     if (c.focused)
         gtk_paint_focus(style, pm, state, NULL, button, "button", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
-    int tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
+    FXint tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
     FXPoint points[3];
 
     // Position text & icon
@@ -622,9 +637,7 @@ void Gtk2Engine::paintMenuButton(CMB_s c)
         }
         else
         {
-            c.dc.setForeground(c.hiliteColor);
-            drawLabel(c, tx + 1, ty + 1, tw, th);
-            c.dc.setForeground(c.shadowColor);
+            c.dc.setForeground(c.borderColor);
             drawLabel(c, tx, ty, tw, th);
         }
     }
@@ -650,7 +663,7 @@ void Gtk2Engine::paintTextField(CTF_s c)
     if (c.focused)
     	gtk_paint_focus(style, pm, state, NULL, entry, "entry", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     drawTextRange(c, 0, c.contents.length());
 }
@@ -673,7 +686,7 @@ void Gtk2Engine::paintCheckButton(CCB_s c)
 {
     BOILERPLATE(check_button)
 
-    int tx, ty, ix, is;
+    FXint tx, ty, ix, is;
 	gtk_widget_style_get(check_button, "indicator-size", &is, NULL);
     tx = c.height;
     ty = (c.height - c.font->getTextHeight(c.label)) / 2;
@@ -691,7 +704,7 @@ void Gtk2Engine::paintCheckButton(CCB_s c)
     if (c.focused)
     	gtk_paint_focus(style, pm, state, NULL, check_button, "checkbutton", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     // Text
     if (!c.label.empty())
@@ -706,7 +719,7 @@ void Gtk2Engine::paintRadioButton(CRB_s c)
 {
     BOILERPLATE(radio_button)
 
-    int tx, ty, ix, is;
+    FXint tx, ty, ix, is;
     gtk_widget_style_get(radio_button, "indicator-size", &is, NULL);
     tx = c.height;
     ty = (c.height - c.font->getTextHeight(c.label)) / 2;
@@ -724,7 +737,7 @@ void Gtk2Engine::paintRadioButton(CRB_s c)
     if (c.focused)
         gtk_paint_focus(style, pm, state, NULL, radio_button, "radiobutton", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     // Text
     if (!c.label.empty())
@@ -745,7 +758,7 @@ void Gtk2Engine::paintMenuCommand(CMCo_s c)
     if (c.enabled && c.active)
         gtk_paint_box(style, pm, GTK_STATE_PRELIGHT, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     // icons and text
     if (!c.enabled)
@@ -765,7 +778,7 @@ void Gtk2Engine::paintMenuCommand(CMCo_s c)
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -852,7 +865,7 @@ void Gtk2Engine::paintMenuCascade(CMCa_s c)
     BOILERPLATE(menu_item)
 
     gfloat arrow_scaling = 0.7f;
-    gtk_widget_style_get(menu_item, "arrow-scaling", NULL);
+    gtk_widget_style_get(menu_item, "arrow-scaling", &arrow_scaling, NULL);
     FXint arrow_size = c.height * arrow_scaling;
     FXint arrow_margin = (c.height - arrow_size) / 2;
 
@@ -860,9 +873,10 @@ void Gtk2Engine::paintMenuCascade(CMCa_s c)
     if (c.enabled && c.active)
         gtk_paint_box(style, pm, GTK_STATE_PRELIGHT, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", 0, 0, c.width, c.height);
 
-    gtk_paint_arrow(style, pm, state, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", GTK_ARROW_RIGHT, true, c.width - arrow_size - arrow_margin, arrow_margin, arrow_size, arrow_size);
+    gtk_paint_arrow(style, pm, c.enabled && c.active ? GTK_STATE_ACTIVE : state, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", GTK_ARROW_RIGHT, true,
+        c.width - arrow_size - arrow_margin, arrow_margin, arrow_size, arrow_size);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     FXint tx, ty, ix, iy;
     ALLOCATE_MENU_ITEM(tx, ty, ix, iy, c.icon)
@@ -881,7 +895,7 @@ void Gtk2Engine::paintMenuCascade(CMCa_s c)
             c.dc.drawText(tx, ty, c.label);
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 2,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -939,7 +953,7 @@ void Gtk2Engine::paintMenuCascade(CMCa_s c)
             // Restore original pixels
             c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
 
-            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
+            c.dc.drawIcon(c.icon, ix, iy);
         }
         if (!c.label.empty())
         {
@@ -954,7 +968,7 @@ void Gtk2Engine::paintMenuCascade(CMCa_s c)
         }
     }
 }
-#define LEADSPACE 22
+
 void Gtk2Engine::paintMenuCheck(CMCh_s c)
 {
     BOILERPLATE(check_menu_item)
@@ -978,11 +992,12 @@ void Gtk2Engine::paintMenuCheck(CMCh_s c)
         gtk_paint_check(style, check_pm, state, shadow, NULL, check_menu_item, "check", 0, 0, is, is);
 
         check[c.check][state] = imgFromGdkPixmap(c.dc.getApp(), check_pm, is, is);
+        g_object_unref(check_pm);
     }
 
-    FXint tx, ty, ix, iy;
+    FXint tx, ty, ix, iy, ax = c.width - c.font->getTextWidth(c.accel) - 5;
     ALLOCATE_MENU_ITEM(tx, ty, ix, iy, check[c.check][state])
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
     c.dc.drawImage(check[c.check][state], ix, iy);
 
     // text
@@ -995,11 +1010,11 @@ void Gtk2Engine::paintMenuCheck(CMCh_s c)
             c.dc.drawText(tx + 1, ty + 1, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, ty + 1, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 2,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -1010,7 +1025,7 @@ void Gtk2Engine::paintMenuCheck(CMCh_s c)
             c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
@@ -1025,7 +1040,7 @@ void Gtk2Engine::paintMenuCheck(CMCh_s c)
             c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
@@ -1059,11 +1074,12 @@ void Gtk2Engine::paintMenuRadio(CMR_s c)
         gtk_paint_option(style, radio_pm, state, shadow, NULL, radio_menu_item, "radio", 0, 0, is, is);
 
         radio[c.check][state] = imgFromGdkPixmap(c.dc.getApp(), radio_pm, is, is);
+        g_object_unref(radio_pm);
     }
 
-    FXint tx, ty, ix, iy;
+    FXint tx, ty, ix, iy, ax = c.width - c.font->getTextWidth(c.accel) - 5;
     ALLOCATE_MENU_ITEM(tx, ty, ix, iy, radio[c.check][state])
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
     c.dc.drawImage(radio[c.check][state], ix, iy);
 
     // text
@@ -1076,11 +1092,11 @@ void Gtk2Engine::paintMenuRadio(CMR_s c)
             c.dc.drawText(tx + 1, ty + 1, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, ty + 1, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 2,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -1091,7 +1107,7 @@ void Gtk2Engine::paintMenuRadio(CMR_s c)
             c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
@@ -1106,7 +1122,7 @@ void Gtk2Engine::paintMenuRadio(CMR_s c)
             c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
@@ -1123,7 +1139,7 @@ void Gtk2Engine::paintMenuSeparator(CMS_s c)
 
     gtk_paint_hline(style, pm, state, NULL, separator_menu_item, "menuitem", 0, c.width, 0);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 }
 
 void Gtk2Engine::paintMenuTitle(CMT_s c)
@@ -1133,7 +1149,7 @@ void Gtk2Engine::paintMenuTitle(CMT_s c)
     if (c.active)
         gtk_paint_box(style, pm, GTK_STATE_PRELIGHT, GTK_SHADOW_NONE, NULL, menubar_item, "menuitem", 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 
     FXint xx, yy;
 
@@ -1190,7 +1206,7 @@ void Gtk2Engine::paintMenuTitle(CMT_s c)
 // same as the base engine but we use gtk_paint_arrow as boxes when lines aren't shown
 void Gtk2Engine::paintTreeItem(CTrI_s c)
 {
-    const int boxsize = HALFBOX_SIZE * 2;
+    const FXint boxsize = HALFBOX_SIZE * 2;
     // cache right and down arrows
     static FXImage* arrow_right;
     static FXImage* arrow_down;
@@ -1232,7 +1248,7 @@ void Gtk2Engine::paintTreeItem(CTrI_s c)
 
     // draw boxes
     if ((c.options&TREELIST_SHOWS_BOXES) && c.hasItems) {
-        bool expanded = (c.options&TREELIST_AUTOSELECT) || c.expanded;
+        FXbool expanded = (c.options&TREELIST_AUTOSELECT) || c.expanded;
         if (c.options & TREELIST_SHOWS_LINES)
         {
             c.dc.setForeground(c.lineColor);
@@ -1291,14 +1307,14 @@ void Gtk2Engine::paintTreeItem(CTrI_s c)
 
 void Gtk2Engine::paintScrollBar(CSB_s c)
 {
-    bool horizontal = c.options & SCROLLBAR_HORIZONTAL;
+    FXbool horizontal = !!(c.options & SCROLLBAR_HORIZONTAL);
     GtkWidget* scrollbar = horizontal ? hscrollbar : vscrollbar;
     BOILERPLATE(scrollbar)
     state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
     GtkShadowType shadow1 = c.mode == MODE_DEC ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
     GtkShadowType shadow2 = c.mode == MODE_INC ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
-    float ascale;
-    int ax, as, tb;
+    gfloat ascale;
+    gint ax, as, tb;
     gtk_widget_style_get(scrollbar, "arrow-scaling", &ascale, NULL);
     gtk_widget_style_get(scrollbar, "trough-border", &tb, NULL);
 
@@ -1324,7 +1340,7 @@ void Gtk2Engine::paintScrollBar(CSB_s c)
         gtk_paint_arrow(style, pm, state, shadow2, NULL, scrollbar, "vscrollbar", GTK_ARROW_DOWN, TRUE, ax, c.height - as / 2 - c.width / 2, as, as);
     }
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 }
 
 void Gtk2Engine::paintTabItem(CTI_s c)
@@ -1337,9 +1353,12 @@ void Gtk2Engine::paintTabItem(CTI_s c)
     else if (c.flags & TAB_LEFT) pos = GTK_POS_LEFT;
     else if (c.flags & TAB_RIGHT) pos = GTK_POS_RIGHT;
 
-    gtk_paint_extension(style, pm, state, GTK_SHADOW_NONE, NULL, notebook, "tab", 0, 0, c.width, c.height, pos);
+    gtk_paint_extension(style, pm, state, GTK_SHADOW_OUT, NULL, notebook, "tab", 0, 0, c.width, c.height, pos);
 
-    DRAW_PIXMAP_AND_FREE
+    gtk_style_detach(style);
+    FXImage* img = imgFromGdkPixmap(c.dc.getApp(), pm, c.width, c.height);
+    c.dc.drawImage(img, 0, 0);
+    delete img;
 
     FXint tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
 
@@ -1391,14 +1410,14 @@ void Gtk2Engine::paintDragCorner(CDC_s c)
 
     gtk_paint_resize_grip(style, pm, state, NULL, statusbar, "grip", GDK_WINDOW_EDGE_SOUTH_EAST, 0, 0, c.width, c.height);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 }
 
 void Gtk2Engine::paintSlider(CSl_s c)
 {
     // note on a FOX quirk that drove me insane here;
     // SLIDER_HORIZONTAL is 0 and can't be bitchecked
-    bool horizontal = !(c.options & SLIDER_VERTICAL);
+    FXbool horizontal = !(c.options & SLIDER_VERTICAL);
     GtkWidget* slider = horizontal ? hslider : vslider;
     BOILERPLATE(slider)
 
@@ -1436,12 +1455,12 @@ void Gtk2Engine::paintSlider(CSl_s c)
 
     gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, slider, horizontal ? "hscale" : "vscale", c.headpos, 0, c.headsize, c.height, horizontal ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL);
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 }
 
 void Gtk2Engine::paintProgressBar(CPB_s c)
 {
-    float fraction = (float) c.progress / c.total;
+    FXfloat fraction = (float) c.progress / c.total;
     BOILERPLATE(progressbar)
 
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progressbar), fraction);
@@ -1449,11 +1468,244 @@ void Gtk2Engine::paintProgressBar(CPB_s c)
     gtk_paint_box(style, pm, state, GTK_SHADOW_OUT, NULL, progressbar, "bar",
         style->xthickness, style->ythickness, (c.width - 2 * style->xthickness) * fraction, MAX(0, c.height - 2 * style->ythickness));
 
-    DRAW_PIXMAP_AND_FREE
+    DRAW_PIXMAP
 }
 
 // same as above
 void Gtk2Engine::drawProgressBarInterior(CPB_s c)
 {
     paintProgressBar(c);
+}
+
+void Gtk2Engine::paintHeaderItem(CHI_s c)
+{
+    initEngine(c.dc.getApp());
+
+    if (c.w == 0 || c.h == 0 || !treeview)
+        return;
+
+    GtkWidget* treeheader = gtk_tree_view_get_column((GtkTreeView*)treeview, 1)->button;
+    if (pmw < c.width || pmh < c.height)
+    {
+        if (pm) g_object_unref(pm);
+        pmw = MAX(pmw, c.width); pmh = MAX(pmh, c.height);
+        pm = gdk_pixmap_new(window->window, pmw, pmh, -1);
+    }
+    treeview->allocation = { c.x, c.y, c.w, c.h };
+    GdkColor backColor = { 0,
+        static_cast<guint16>(FXREDVAL(c.backColor)*256),
+        static_cast<guint16>(FXGREENVAL(c.backColor)*256),
+        static_cast<guint16>(FXBLUEVAL(c.backColor)*256)
+    };
+    gtk_widget_modify_bg(treeheader, GTK_STATE_NORMAL, &backColor);
+    GtkStyle* style = gtk_style_attach(treeheader->style, pm);
+
+    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+    if (c.pos == c.activepos) state = GTK_STATE_SELECTED;
+
+    GtkShadowType shadow = c.pressed ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
+
+    gtk_paint_box(style, pm, state, shadow, NULL, treeheader, "button", c.x, c.y, c.w, c.h);
+
+    if (c.state & (HEADER_ARROW_UP|HEADER_ARROW_DOWN))
+    {
+        const gfloat arrow_scaling = 0.7f;
+        gint is = round((gfloat)c.h / 2 * arrow_scaling);
+        gtk_paint_arrow(style, pm, state, shadow, NULL, treeheader, "arrow", c.state&HEADER_ARROW_UP ? GTK_ARROW_UP : GTK_ARROW_DOWN, true, c.w + c.x - is * 2, c.y + is, is, is);
+    }
+
+    FXImage* img = imgFromGdkPixmap(c.dc.getApp(), pm, c.width, c.height);
+    c.dc.setClipRectangle(c.x, c.y, c.w, c.h);
+    c.dc.drawImage(img, 0, 0);
+    delete img;
+    gtk_style_detach(style);
+
+    // Text width and height
+    FXint tx, ty, tw=0, th=0, ix, iy=0, iw=0, ih=0, s=0, beg=0, end, t, xx, yy;
+    do
+    {
+        end = beg;
+        while (end < c.label.length() && c.label[end] != '\n')
+        {
+            end++;
+        }
+        if ((t = c.font->getTextWidth(&c.label[beg], end - beg)) > tw)
+        {
+            tw = t;
+        }
+        th += c.font->getFontHeight();
+        beg = end + 1;
+    }
+    while (end < c.label.length());
+
+    // Icon size
+    if (c.icon)
+    {
+        iw = c.icon->getWidth();
+        ih = c.icon->getHeight();
+    }
+
+    // Icon-text spacing
+    if (iw && tw)
+    {
+        s = ICON_SPACING;
+    }
+
+    // Fix x coordinate
+    if (c.state & LEFT)
+    {
+        if (state & BEFORE)
+        {
+            ix = c.x; tx = ix + iw + s;
+        }
+        else if (state & AFTER)
+        {
+            tx = c.x; ix = tx + tw + s;
+        }
+        else
+        {
+            ix = c.x; tx = c.x;
+        }
+    }
+    else if (c.state & RIGHT)
+    {
+        if (c.state & BEFORE)
+        {
+            tx = c.x + c.w - tw;
+            ix = tx - iw - s;
+        }
+        else if (c.state & AFTER)
+        {
+            ix = c.x + c.w - iw;
+            tx = ix - tw - s;
+        }
+        else
+        {
+            ix = c.x + c.w - iw;
+            tx = c.x + c.w - tw;
+        }
+    }
+    else
+    {
+        if (c.state & BEFORE)
+        {
+            ix = c.x + (c.w - tw - iw - s) / 2;
+            tx = ix + iw + s;
+        }
+        else if (c.state & AFTER)
+        {
+            tx = c.x + (c.w - tw - iw - s) / 2;
+            ix = tx + tw + s;
+        }
+        else
+        {
+            ix = c.x + (c.w - iw) / 2;
+            tx = c.x + (c.w - tw) / 2;
+        }
+    }
+
+    // Fix y coordinate
+    if (c.state & TOP)
+    {
+        if (c.state & ABOVE)
+        {
+            iy = c.y;
+            ty = iy + ih;
+        }
+        else if (c.state & BELOW)
+        {
+            ty = c.y;
+            iy = ty + th;
+        }
+        else
+        {
+            iy = c.y;
+            ty = c.y;
+        }
+    }
+    else if (c.state & BOTTOM)
+    {
+        if (c.state & ABOVE)
+        {
+            ty = c.y + c.h - th;
+            iy = ty - ih;
+        }
+        else if (c.state & BELOW)
+        {
+            iy = c.y + c.h - ih;
+            ty = iy - th;
+        }
+        else
+        {
+            iy = c.y + c.h - ih;
+            ty = c.y + c.h - th;
+        }
+    }
+    else
+    {
+        if (c.state & ABOVE)
+        {
+            iy = c.y + (c.h - th - ih) / 2;
+            ty = iy + ih;
+        }
+        else if (c.state & BELOW)
+        {
+            ty = c.y + (c.h - th - ih) / 2;
+            iy = ty + th;
+        }
+        else
+        {
+            iy = c.y + (c.h - ih) / 2;
+            ty = c.y + (c.h - th) / 2;
+        }
+    }
+
+    // Offset a bit when pressed
+    if (c.state & PRESSED)
+    {
+        tx++;
+        ty++;
+        ix++;
+        iy++;
+    }
+
+    // Paint icon
+    if (c.icon)
+    {
+        c.dc.drawIcon(c.icon, ix, iy);
+    }
+
+    // Text color
+    c.dc.setForeground(c.textColor);
+
+    // Draw text
+    yy = ty + c.font->getFontAscent();
+    beg = 0;
+    do
+    {
+        end = beg;
+        while (end < c.label.length() && c.label[end] != '\n')
+        {
+            end++;
+        }
+        if (state & LEFT)
+        {
+            xx = tx;
+        }
+        else if (state & RIGHT)
+        {
+            xx = tx + tw - c.font->getTextWidth(&c.label[beg], end - beg);
+        }
+        else
+        {
+            xx = tx + (tw - c.font->getTextWidth(&c.label[beg], end - beg)) / 2;
+        }
+        c.dc.drawText(xx, yy, &c.label[beg], end - beg);
+        yy += c.font->getFontHeight();
+        beg = end + 1;
+    }
+    while (end < c.label.length());
+
+    // Restore original clip path
+    c.dc.clearClipRectangle();
 }

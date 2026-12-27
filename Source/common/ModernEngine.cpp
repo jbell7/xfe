@@ -2577,7 +2577,7 @@ void ModernEngine::paintMenuCheck(CMCh_s c)
 
 void ModernEngine::paintHeaderItem(CHI_s c)
 {
-    FXint tx, ty, tw, th, ix, iy, iw, ih, s, ml, mr, mt, mb, beg, end, t, xx, yy, bb, aa, ax, ay, ah;
+    FXint tx, ty, tw, th, ix, iy, iw, ih, s, ml, mr, mt, mb, beg, end, t, xx, yy, aa, ax, ay, ah;
 
     // draw border
     drawGrooveRectangle(c, c.x, 0, c.w - 2, height);
@@ -2651,7 +2651,7 @@ void ModernEngine::paintHeaderItem(CHI_s c)
 
     // Draw arrows
     // !!! Hack to draw filled arrows with text color !!!
-    if (state & (ARROW_UP | ARROW_DOWN))
+    if (state & (HEADER_ARROW_UP | HEADER_ARROW_DOWN))
     {
         aa = (font->getFontHeight() - 5) | 1;
         ay = c.y + (c.h - aa) / 2;

@@ -69,6 +69,7 @@ _TE_REDEF_PAINT(ToolTip)
 _TE_REDEF_PAINT(DragCorner)
 _TE_REDEF_PAINT(TextField)
 _TE_REDEF_PAINT(ScrollBar)
+_TE_REDEF_PAINT(ProgressBar)
 _TE_REDEF_PAINT(Slider)
 _TE_REDEF_PAINT(Option)
 _TE_REDEF_PAINT(OptionMenu)
@@ -76,22 +77,11 @@ _TE_REDEF_PAINT(7Segment)
 _TE_REDEF_PAINT(Dial)
 _TE_REDEF_PAINT(Knob)
 
-// repaint progress bar every frame because some gtk2 engines animate it
-
-long FXProgressBar::onPaint(FXObject*, FXSelector, void* ptr)
-{
-    FXEvent* ev = (FXEvent*)ptr;
-    FXDCWindow dc((FXDrawable*)this, ev);
-    te.paintProgressBar( { _TE_ProgressBar_VARS } );
-    update();
-    return 1;
-}
-
 // same as in FXSlider.cpp, but with the rect removed from update() to avoid artifacts
 
 long FXSlider::onMotion(FXObject*,FXSelector,void* ptr){
   FXEvent *event=(FXEvent*)ptr;
-  FXint xx,yy,ww,hh,lo,hi,p,h,travel;
+  FXint xx,yy,ww,hh,p,h,travel;
   if(!isEnabled()) return 0;
   if(flags&FLAG_PRESSED){
     yy=border+padtop+2;
@@ -104,8 +94,6 @@ long FXSlider::onMotion(FXObject*,FXSelector,void* ptr){
       if(h<yy) h=yy;
       if(h>yy+travel) h=yy+travel;
       if(h!=headpos){
-        FXMINMAX(lo,hi,headpos,h);
-        headpos=h;
         update();
         }
       if(travel>0)
@@ -119,8 +107,6 @@ long FXSlider::onMotion(FXObject*,FXSelector,void* ptr){
       if(h<xx) h=xx;
       if(h>xx+travel) h=xx+travel;
       if(h!=headpos){
-        FXMINMAX(lo,hi,headpos,h);
-        headpos=h;
         update();
         }
       if(travel>0)
@@ -225,7 +211,7 @@ long FXHeader::onPaint(FXObject*, FXSelector, void* ptr)
 {
     FXEvent *ev = (FXEvent*)ptr;
     FXDCWindow dc((FXDrawable*)this, ev);
-    FXint x,y,w,h,i,ilo,ihi;
+    FXint x=0, y=0, w=0, h=0, i=0, ilo=0, ihi=0;
 
     // Set font
     dc.setFont(font);

@@ -4,8 +4,8 @@
 
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
-#include <nanosvg/nanosvg.h>
-#include <nanosvg/nanosvgrast.h>
+#include <nanosvg.h>
+#include <nanosvgrast.h>
 
 bool loadSVG(FXString svgdata, FXColor* &pixels, int &w, int &h)
 {

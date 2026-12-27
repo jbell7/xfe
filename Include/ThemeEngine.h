@@ -424,4 +424,5 @@ public:
     void paintSlider(CSl_s c) override;
     void paintProgressBar(CPB_s c) override;
     void drawProgressBarInterior(CPB_s c) override;
+    void paintHeaderItem(CHI_s c) override;
 };

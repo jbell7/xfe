@@ -12,7 +12,12 @@ deps = [
 	dependency('zlib'), dependency('bzip2'),
 	dependency('cups'), dependency('gtk+-2.0')
 ]
-inc = [ include_directories('Include/'), include_directories('Include/fox-1.6') ]
+inc = [
+	include_directories('Include/'),
+	include_directories('Include/fox-1.6', is_system: true),
+	include_directories('Include/nanosvg', is_system: true)
+]
+
 def = [
 	'-DPACKAGE="@0@"'.format(meson.project_name()),
 	'-DVERSION="@0@"'.format(meson.project_version()),

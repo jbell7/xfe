@@ -81,12 +81,17 @@ int main(int argc,char *argv[]){
 	// Read Xfe settings
 	FXRegistry* reg_xfe = new FXRegistry(XFEAPPNAME, XFEVDRNAME);
 	reg_xfe->read();
+	
+    // Compute integer and fractional scaling factors depending on the monitor resolution
+    FXint res = reg_xfe->readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(&application));
+    scalefloat = res / 100.0;
+
 	delete reg_xfe;
 
 	// Load icons
 	FXuint iconpathstatus;
 	execpath = xf_execpath(argv[0]);
-	FXbool loadicons = loadAppIcons(&application, &iconpathstatus);
+	loadAppIcons(&application, &iconpathstatus);
 
 	// Main window
  	Calculator* calculator=new Calculator(&application);
