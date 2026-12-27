@@ -60,7 +60,7 @@
 #define thumbpos c.thumbpos
 #define pos_x c.pos_x
 #define pos_y c.pos_y
-#define scaleint c.scaleint
+#define scalefloat c.scalefloat
 #define scrollbarcolor c.scrollbarcolor
 #define isEnabled() c.enabled
 #define isDefault() c.isDefault
@@ -446,23 +446,23 @@ void ModernEngine::paintCheckButton(CCB_s c)
     }
 
     // Placement
-    just_x(c, tx, ix, tw, scaleint * 13);
-    just_y(c, ty, iy, th, scaleint * 13);
+    just_x(c, tx, ix, tw, scalefloat * 13);
+    just_y(c, ty, iy, th, scalefloat * 13);
     ix = FXMAX(ix, 0);
     iy = FXMAX(iy, 0);
 
     // Button with nice gradient effect and rounded corners
     // Widget background
     dc.setForeground(backColor);
-    dc.fillRectangle(ev->rect.x, ev->rect.y, scaleint * ev->rect.w, scaleint * ev->rect.h);
+    dc.fillRectangle(ev->rect.x, ev->rect.y, scalefloat * ev->rect.w, scalefloat * ev->rect.h);
 
     FXRectangle recs[4];
 
     // Check background
-    recs[0].x = ix + 2 * scaleint;
-    recs[0].y = iy + 2 * scaleint;
-    recs[0].w = 9 * scaleint;
-    recs[0].h = 9 * scaleint;
+    recs[0].x = ix + 2 * scalefloat;
+    recs[0].y = iy + 2 * scalefloat;
+    recs[0].w = 9 * scalefloat;
+    recs[0].h = 9 * scalefloat;
     if ((check == MAYBE) || !isEnabled())
     {
         dc.setForeground(baseColor);
@@ -474,42 +474,42 @@ void ModernEngine::paintCheckButton(CCB_s c)
     dc.fillRectangles(recs, 1);
 
     // Check border
-    recs[0].x = ix + 2 * scaleint;
-    recs[0].y = iy + 1 * scaleint;
-    recs[0].w = 9 * scaleint;
-    recs[0].h = 1 * scaleint;
-    recs[1].x = ix + 2 * scaleint;
-    recs[1].y = iy + 11 * scaleint;
-    recs[1].w = 9 * scaleint;
-    recs[1].h = 1 * scaleint;
-    recs[2].x = ix + 1 * scaleint;
-    recs[2].y = iy + 2 * scaleint;
-    recs[2].w = 1 * scaleint;
-    recs[2].h = 9 * scaleint;
-    recs[3].x = ix + 11 * scaleint;
-    recs[3].y = iy + 2 * scaleint;
-    recs[3].w = 1 * scaleint;
-    recs[3].h = 9 * scaleint;
+    recs[0].x = ix + 2 * scalefloat;
+    recs[0].y = iy + 1 * scalefloat;
+    recs[0].w = 9 * scalefloat;
+    recs[0].h = 1 * scalefloat;
+    recs[1].x = ix + 2 * scalefloat;
+    recs[1].y = iy + 11 * scalefloat;
+    recs[1].w = 9 * scalefloat;
+    recs[1].h = 1 * scalefloat;
+    recs[2].x = ix + 1 * scalefloat;
+    recs[2].y = iy + 2 * scalefloat;
+    recs[2].w = 1 * scalefloat;
+    recs[2].h = 9 * scalefloat;
+    recs[3].x = ix + 11 * scalefloat;
+    recs[3].y = iy + 2 * scalefloat;
+    recs[3].w = 1 * scalefloat;
+    recs[3].h = 9 * scalefloat;
     dc.setForeground(bordercolor);
     dc.fillRectangles(recs, 4);
 
     // Check border corners
-    recs[0].x = ix + 1 * scaleint;
-    recs[0].y = iy + 1 * scaleint;
-    recs[0].w = 1 * scaleint;
-    recs[0].h = 1 * scaleint;
-    recs[1].x = ix + 11 * scaleint;
-    recs[1].y = iy + 1 * scaleint;
-    recs[1].w = 1 * scaleint;
-    recs[1].h = 1 * scaleint;
-    recs[2].x = ix + 1 * scaleint;
-    recs[2].y = iy + 11 * scaleint;
-    recs[2].w = 1 * scaleint;
-    recs[2].h = 1 * scaleint;
-    recs[3].x = ix + 11 * scaleint;
-    recs[3].y = iy + 11 * scaleint;
-    recs[3].w = 1 * scaleint;
-    recs[3].h = 1 * scaleint;
+    recs[0].x = ix + 1 * scalefloat;
+    recs[0].y = iy + 1 * scalefloat;
+    recs[0].w = 1 * scalefloat;
+    recs[0].h = 1 * scalefloat;
+    recs[1].x = ix + 11 * scalefloat;
+    recs[1].y = iy + 1 * scalefloat;
+    recs[1].w = 1 * scalefloat;
+    recs[1].h = 1 * scalefloat;
+    recs[2].x = ix + 1 * scalefloat;
+    recs[2].y = iy + 11 * scalefloat;
+    recs[2].w = 1 * scalefloat;
+    recs[2].h = 1 * scalefloat;
+    recs[3].x = ix + 11 * scalefloat;
+    recs[3].y = iy + 11 * scalefloat;
+    recs[3].w = 1 * scalefloat;
+    recs[3].h = 1 * scalefloat;
     dc.setForeground(shadecolor);
     dc.fillRectangles(recs, 4);
 
@@ -528,9 +528,9 @@ void ModernEngine::paintCheckButton(CCB_s c)
     {
         if (check != true)
         {
-            dc.fillRectangle(ix + scaleint * 6, iy + scaleint * 4, 1 * scaleint, 5 * scaleint);
+            dc.fillRectangle(ix + scalefloat * 6, iy + scalefloat * 4, 1 * scalefloat, 5 * scalefloat);
         }
-        dc.fillRectangle(ix + scaleint * 4, iy + scaleint * 6, 5 * scaleint, 1 * scaleint);
+        dc.fillRectangle(ix + scalefloat * 4, iy + scalefloat * 6, 5 * scalefloat, 1 * scalefloat);
     }
     // Show as v
     else
@@ -538,34 +538,34 @@ void ModernEngine::paintCheckButton(CCB_s c)
         if (check != false)
         {
             FXRectangle recs[7];
-            recs[0].x = ix + 3 * scaleint;
-            recs[0].y = iy + 5 * scaleint;
-            recs[0].w = 1 * scaleint;
-            recs[0].h = 3 * scaleint;
-            recs[1].x = ix + 4 * scaleint;
-            recs[1].y = iy + 6 * scaleint;
-            recs[1].w = 1 * scaleint;
-            recs[1].h = 3 * scaleint;
-            recs[2].x = ix + 5 * scaleint;
-            recs[2].y = iy + 7 * scaleint;
-            recs[2].w = 1 * scaleint;
-            recs[2].h = 3 * scaleint;
-            recs[3].x = ix + 6 * scaleint;
-            recs[3].y = iy + 6 * scaleint;
-            recs[3].w = 1 * scaleint;
-            recs[3].h = 3 * scaleint;
-            recs[4].x = ix + 7 * scaleint;
-            recs[4].y = iy + 5 * scaleint;
-            recs[4].w = 1 * scaleint;
-            recs[4].h = 3 * scaleint;
-            recs[5].x = ix + 8 * scaleint;
-            recs[5].y = iy + 4 * scaleint;
-            recs[5].w = 1 * scaleint;
-            recs[5].h = 3 * scaleint;
-            recs[6].x = ix + 9 * scaleint;
-            recs[6].y = iy + 3 * scaleint;
-            recs[6].w = 1 * scaleint;
-            recs[6].h = 3 * scaleint;
+            recs[0].x = ix + 3 * scalefloat;
+            recs[0].y = iy + 5 * scalefloat;
+            recs[0].w = 1 * scalefloat;
+            recs[0].h = 3 * scalefloat;
+            recs[1].x = ix + 4 * scalefloat;
+            recs[1].y = iy + 6 * scalefloat;
+            recs[1].w = 1 * scalefloat;
+            recs[1].h = 3 * scalefloat;
+            recs[2].x = ix + 5 * scalefloat;
+            recs[2].y = iy + 7 * scalefloat;
+            recs[2].w = 1 * scalefloat;
+            recs[2].h = 3 * scalefloat;
+            recs[3].x = ix + 6 * scalefloat;
+            recs[3].y = iy + 6 * scalefloat;
+            recs[3].w = 1 * scalefloat;
+            recs[3].h = 3 * scalefloat;
+            recs[4].x = ix + 7 * scalefloat;
+            recs[4].y = iy + 5 * scalefloat;
+            recs[4].w = 1 * scalefloat;
+            recs[4].h = 3 * scalefloat;
+            recs[5].x = ix + 8 * scalefloat;
+            recs[5].y = iy + 4 * scalefloat;
+            recs[5].w = 1 * scalefloat;
+            recs[5].h = 3 * scalefloat;
+            recs[6].x = ix + 9 * scalefloat;
+            recs[6].y = iy + 3 * scalefloat;
+            recs[6].w = 1 * scalefloat;
+            recs[6].h = 3 * scalefloat;
             dc.fillRectangles(recs, 7);
         }
     }
@@ -1280,32 +1280,32 @@ void ModernEngine::paintRadioButton(CRB_s c)
     }
 
     // Placement
-    just_x(c, tx, ix, tw, scaleint * 13);
-    just_y(c, ty, iy, th, scaleint * 13);
+    just_x(c, tx, ix, tw, scalefloat * 13);
+    just_y(c, ty, iy, th, scalefloat * 13);
     ix = FXMAX(ix, 0);
     iy = FXMAX(iy, 0);
 
     // Inside
-    recs[0].x = ix + 4 * scaleint;
-    recs[0].y = iy + 2 * scaleint;
-    recs[0].w = 4 * scaleint;
-    recs[0].h = 1 * scaleint;
-    recs[1].x = ix + 3 * scaleint;
-    recs[1].y = iy + 3 * scaleint;
-    recs[1].w = 6 * scaleint;
-    recs[1].h = 1 * scaleint;
-    recs[2].x = ix + 2 * scaleint;
-    recs[2].y = iy + 4 * scaleint;
-    recs[2].w = 8 * scaleint;
-    recs[2].h = 4 * scaleint;
-    recs[3].x = ix + 3 * scaleint;
-    recs[3].y = iy + 8 * scaleint;
-    recs[3].w = 6 * scaleint;
-    recs[3].h = 1 * scaleint;
-    recs[4].x = ix + 4 * scaleint;
-    recs[4].y = iy + 9 * scaleint;
-    recs[4].w = 4 * scaleint;
-    recs[4].h = 1 * scaleint;
+    recs[0].x = ix + 4 * scalefloat;
+    recs[0].y = iy + 2 * scalefloat;
+    recs[0].w = 4 * scalefloat;
+    recs[0].h = 1 * scalefloat;
+    recs[1].x = ix + 3 * scalefloat;
+    recs[1].y = iy + 3 * scalefloat;
+    recs[1].w = 6 * scalefloat;
+    recs[1].h = 1 * scalefloat;
+    recs[2].x = ix + 2 * scalefloat;
+    recs[2].y = iy + 4 * scalefloat;
+    recs[2].w = 8 * scalefloat;
+    recs[2].h = 4 * scalefloat;
+    recs[3].x = ix + 3 * scalefloat;
+    recs[3].y = iy + 8 * scalefloat;
+    recs[3].w = 6 * scalefloat;
+    recs[3].h = 1 * scalefloat;
+    recs[4].x = ix + 4 * scalefloat;
+    recs[4].y = iy + 9 * scalefloat;
+    recs[4].w = 4 * scalefloat;
+    recs[4].h = 1 * scalefloat;
 
     if (!isEnabled()) // fix by Daniel Gehriger (gehriger@linkcad.com)
     {
@@ -1319,76 +1319,76 @@ void ModernEngine::paintRadioButton(CRB_s c)
 
     // Radio button with modern appearance
     // Top left inside
-    recs[0].x = ix + 4 * scaleint;
-    recs[0].y = iy + 1 * scaleint;
-    recs[0].w = 4 * scaleint;
-    recs[0].h = 1 * scaleint;
-    recs[1].x = ix + 2 * scaleint;
-    recs[1].y = iy + 2 * scaleint;
-    recs[1].w = 2 * scaleint;
-    recs[1].h = 1 * scaleint;
-    recs[2].x = ix + 8 * scaleint;
-    recs[2].y = iy + 2 * scaleint;
-    recs[2].w = 2 * scaleint;
-    recs[2].h = 1 * scaleint;
-    recs[3].x = ix + 2 * scaleint;
-    recs[3].y = iy + 3 * scaleint;
-    recs[3].w = 1 * scaleint;
-    recs[3].h = 1 * scaleint;
-    recs[4].x = ix + 1 * scaleint;
-    recs[4].y = iy + 4 * scaleint;
-    recs[4].w = 1 * scaleint;
-    recs[4].h = 4 * scaleint;
-    recs[5].x = ix + 2 * scaleint;
-    recs[5].y = iy + 8 * scaleint;
-    recs[5].w = 1 * scaleint;
-    recs[5].h = 2 * scaleint;
+    recs[0].x = ix + 4 * scalefloat;
+    recs[0].y = iy + 1 * scalefloat;
+    recs[0].w = 4 * scalefloat;
+    recs[0].h = 1 * scalefloat;
+    recs[1].x = ix + 2 * scalefloat;
+    recs[1].y = iy + 2 * scalefloat;
+    recs[1].w = 2 * scalefloat;
+    recs[1].h = 1 * scalefloat;
+    recs[2].x = ix + 8 * scalefloat;
+    recs[2].y = iy + 2 * scalefloat;
+    recs[2].w = 2 * scalefloat;
+    recs[2].h = 1 * scalefloat;
+    recs[3].x = ix + 2 * scalefloat;
+    recs[3].y = iy + 3 * scalefloat;
+    recs[3].w = 1 * scalefloat;
+    recs[3].h = 1 * scalefloat;
+    recs[4].x = ix + 1 * scalefloat;
+    recs[4].y = iy + 4 * scalefloat;
+    recs[4].w = 1 * scalefloat;
+    recs[4].h = 4 * scalefloat;
+    recs[5].x = ix + 2 * scalefloat;
+    recs[5].y = iy + 8 * scalefloat;
+    recs[5].w = 1 * scalefloat;
+    recs[5].h = 2 * scalefloat;
     dc.setForeground(borderColor);
     dc.fillRectangles(recs, 6);
 
     // Bottom right inside
-    recs[0].x = ix + 9 * scaleint;
-    recs[0].y = iy + 3 * scaleint;
-    recs[0].w = 1 * scaleint;
-    recs[0].h = 1 * scaleint;
-    recs[1].x = ix + 10 * scaleint;
-    recs[1].y = iy + 4 * scaleint;
-    recs[1].w = 1 * scaleint;
-    recs[1].h = 4 * scaleint;
-    recs[2].x = ix + 9 * scaleint;
-    recs[2].y = iy + 8 * scaleint;
-    recs[2].w = 1 * scaleint;
-    recs[2].h = 1 * scaleint;
-    recs[3].x = ix + 8 * scaleint;
-    recs[3].y = iy + 9 * scaleint;
-    recs[3].w = 2 * scaleint;
-    recs[3].h = 1 * scaleint;
-    recs[4].x = ix + 3 * scaleint;
-    recs[4].y = iy + 9 * scaleint;
-    recs[4].w = 1 * scaleint;
-    recs[4].h = 1 * scaleint;
-    recs[5].x = ix + 4 * scaleint;
-    recs[5].y = iy + 10 * scaleint;
-    recs[5].w = 4 * scaleint;
-    recs[5].h = 1 * scaleint;
+    recs[0].x = ix + 9 * scalefloat;
+    recs[0].y = iy + 3 * scalefloat;
+    recs[0].w = 1 * scalefloat;
+    recs[0].h = 1 * scalefloat;
+    recs[1].x = ix + 10 * scalefloat;
+    recs[1].y = iy + 4 * scalefloat;
+    recs[1].w = 1 * scalefloat;
+    recs[1].h = 4 * scalefloat;
+    recs[2].x = ix + 9 * scalefloat;
+    recs[2].y = iy + 8 * scalefloat;
+    recs[2].w = 1 * scalefloat;
+    recs[2].h = 1 * scalefloat;
+    recs[3].x = ix + 8 * scalefloat;
+    recs[3].y = iy + 9 * scalefloat;
+    recs[3].w = 2 * scalefloat;
+    recs[3].h = 1 * scalefloat;
+    recs[4].x = ix + 3 * scalefloat;
+    recs[4].y = iy + 9 * scalefloat;
+    recs[4].w = 1 * scalefloat;
+    recs[4].h = 1 * scalefloat;
+    recs[5].x = ix + 4 * scalefloat;
+    recs[5].y = iy + 10 * scalefloat;
+    recs[5].w = 4 * scalefloat;
+    recs[5].h = 1 * scalefloat;
     dc.setForeground(borderColor);
     dc.fillRectangles(recs, 6);
 
     // Ball inside
     if (check != false)
     {
-        recs[0].x = ix + 5 * scaleint;
-        recs[0].y = iy + 4 * scaleint;
-        recs[0].w = 2 * scaleint;
-        recs[0].h = 1 * scaleint;
-        recs[1].x = ix + 4 * scaleint;
-        recs[1].y = iy + 5 * scaleint;
-        recs[1].w = 4 * scaleint;
-        recs[1].h = 2 * scaleint;
-        recs[2].x = ix + 5 * scaleint;
-        recs[2].y = iy + 7 * scaleint;
-        recs[2].w = 2 * scaleint;
-        recs[2].h = 1 * scaleint;
+        recs[0].x = ix + 5 * scalefloat;
+        recs[0].y = iy + 4 * scalefloat;
+        recs[0].w = 2 * scalefloat;
+        recs[0].h = 1 * scalefloat;
+        recs[1].x = ix + 4 * scalefloat;
+        recs[1].y = iy + 5 * scalefloat;
+        recs[1].w = 4 * scalefloat;
+        recs[1].h = 2 * scalefloat;
+        recs[2].x = ix + 5 * scalefloat;
+        recs[2].y = iy + 7 * scalefloat;
+        recs[2].w = 2 * scalefloat;
+        recs[2].h = 1 * scalefloat;
         if (isEnabled())
         {
             dc.setForeground(radioColor);
@@ -1410,7 +1410,7 @@ void ModernEngine::paintRadioButton(CRB_s c)
             drawLabel(c, tx, ty, tw, th);
             if (hasFocus())
             {
-                dc.drawFocusRectangle(tx - 1, ty - 1, tw + 2 * scaleint, th + 2);
+                dc.drawFocusRectangle(tx - 1, ty - 1, tw + 2 * scalefloat, th + 2);
             }
         }
         else
@@ -2353,8 +2353,8 @@ void ModernEngine::paintMenuRadio(CMR_s c)
     }
 
     // Draw the radio
-    xx = 5 / scaleint;
-    yy = (height - 9 * scaleint) / 2;
+    xx = 5 / scalefloat;
+    yy = (height - 9 * scalefloat) / 2;
 
     if (!isEnabled())
     {
@@ -2364,26 +2364,26 @@ void ModernEngine::paintMenuRadio(CMR_s c)
     {
         dc.setForeground(radioColor);
     }
-    dc.fillArc(xx, yy, 9 * scaleint, 9 * scaleint, 0, 360 * 64);
+    dc.fillArc(xx, yy, 9 * scalefloat, 9 * scalefloat, 0, 360 * 64);
     dc.setForeground(shadowColor);
-    dc.drawArc(xx, yy, 9 * scaleint, 9 * scaleint, 0, 360 * 64);
+    dc.drawArc(xx, yy, 9 * scalefloat, 9 * scalefloat, 0, 360 * 64);
 
     // Draw the bullit
     if (check != FALSE)
     {
         FXRectangle recs[3];
-        recs[0].x = xx + 4 * scaleint;
-        recs[0].y = yy + 3 * scaleint;
-        recs[0].w = 2 * scaleint;
-        recs[0].h = 1 * scaleint;
-        recs[1].x = xx + 3 * scaleint;
-        recs[1].y = yy + 4 * scaleint;
-        recs[1].w = 4 * scaleint;
-        recs[1].h = 2 * scaleint;
-        recs[2].x = xx + 4 * scaleint;
-        recs[2].y = yy + 6 * scaleint;
-        recs[2].w = 2 * scaleint;
-        recs[2].h = 1 * scaleint;
+        recs[0].x = xx + 4 * scalefloat;
+        recs[0].y = yy + 3 * scalefloat;
+        recs[0].w = 2 * scalefloat;
+        recs[0].h = 1 * scalefloat;
+        recs[1].x = xx + 3 * scalefloat;
+        recs[1].y = yy + 4 * scalefloat;
+        recs[1].w = 4 * scalefloat;
+        recs[1].h = 2 * scalefloat;
+        recs[2].x = xx + 4 * scalefloat;
+        recs[2].y = yy + 6 * scalefloat;
+        recs[2].w = 2 * scalefloat;
+        recs[2].h = 1 * scalefloat;
         if (isEnabled())
         {
             if (check == MAYBE)
@@ -2509,8 +2509,8 @@ void ModernEngine::paintMenuCheck(CMCh_s c)
     }
 
     // Draw the box
-    xx = 5 / scaleint;
-    yy = (height - 9 * scaleint) / 2;
+    xx = 5 / scalefloat;
+    yy = (height - 9 * scalefloat) / 2;
     if (!isEnabled())
     {
         dc.setForeground(backColor);
@@ -2519,42 +2519,42 @@ void ModernEngine::paintMenuCheck(CMCh_s c)
     {
         dc.setForeground(boxColor);
     }
-    dc.fillRectangle(xx + 1, yy + 1, 8 * scaleint, 8 * scaleint);
+    dc.fillRectangle(xx + 1, yy + 1, 8 * scalefloat, 8 * scalefloat);
     dc.setForeground(shadowColor);
-    dc.drawRectangle(xx, yy, 9 * scaleint, 9 * scaleint);
+    dc.drawRectangle(xx, yy, 9 * scalefloat, 9 * scalefloat);
 
     // Draw the check
     if (check != FALSE)
     {
         FXRectangle recs[7];
-        recs[0].x = xx + 2 * scaleint;
-        recs[0].y = yy + 4 * scaleint;
-        recs[0].w = 1 * scaleint;
-        recs[0].h = 3 * scaleint;
-        recs[1].x = xx + 3 * scaleint;
-        recs[1].y = yy + 5 * scaleint;
-        recs[1].w = 1 * scaleint;
-        recs[1].h = 3 * scaleint;
-        recs[2].x = xx + 4 * scaleint;
-        recs[2].y = yy + 6 * scaleint;
-        recs[2].w = 1 * scaleint;
-        recs[2].h = 3 * scaleint;
-        recs[3].x = xx + 5 * scaleint;
-        recs[3].y = yy + 5 * scaleint;
-        recs[3].w = 1 * scaleint;
-        recs[3].h = 3 * scaleint;
-        recs[4].x = xx + 6 * scaleint;
-        recs[4].y = yy + 4 * scaleint;
-        recs[4].w = 1 * scaleint;
-        recs[4].h = 3 * scaleint;
-        recs[5].x = xx + 7 * scaleint;
-        recs[5].y = yy + 3 * scaleint;
-        recs[5].w = 1 * scaleint;
-        recs[5].h = 3 * scaleint;
-        recs[6].x = xx + 8 * scaleint;
-        recs[6].y = yy + 2 * scaleint;
-        recs[6].w = 1 * scaleint;
-        recs[6].h = 3 * scaleint;
+        recs[0].x = xx + 2 * scalefloat;
+        recs[0].y = yy + 4 * scalefloat;
+        recs[0].w = 1 * scalefloat;
+        recs[0].h = 3 * scalefloat;
+        recs[1].x = xx + 3 * scalefloat;
+        recs[1].y = yy + 5 * scalefloat;
+        recs[1].w = 1 * scalefloat;
+        recs[1].h = 3 * scalefloat;
+        recs[2].x = xx + 4 * scalefloat;
+        recs[2].y = yy + 6 * scalefloat;
+        recs[2].w = 1 * scalefloat;
+        recs[2].h = 3 * scalefloat;
+        recs[3].x = xx + 5 * scalefloat;
+        recs[3].y = yy + 5 * scalefloat;
+        recs[3].w = 1 * scalefloat;
+        recs[3].h = 3 * scalefloat;
+        recs[4].x = xx + 6 * scalefloat;
+        recs[4].y = yy + 4 * scalefloat;
+        recs[4].w = 1 * scalefloat;
+        recs[4].h = 3 * scalefloat;
+        recs[5].x = xx + 7 * scalefloat;
+        recs[5].y = yy + 3 * scalefloat;
+        recs[5].w = 1 * scalefloat;
+        recs[5].h = 3 * scalefloat;
+        recs[6].x = xx + 8 * scalefloat;
+        recs[6].y = yy + 2 * scalefloat;
+        recs[6].w = 1 * scalefloat;
+        recs[6].h = 3 * scalefloat;
 
         if (isEnabled())
         {
@@ -3664,8 +3664,6 @@ void ModernEngine::drawSliderHead(CSl_s c, FXint x, FXint y, FXint w, FXint h)
     }
 }
 
-
-#define TICKSIZE   4   // Length of ticks
 
 // Handle repaint
 void ModernEngine::paintSlider(CSl_s c)

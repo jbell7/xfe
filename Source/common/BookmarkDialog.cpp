@@ -70,7 +70,7 @@ BookmarkDialog::BookmarkDialog(FXWindow* win, FXString inp, FXString message, FX
                            FRAME_GROOVE | LAYOUT_RIGHT | LAYOUT_FILL_X | LAYOUT_CENTER_Y, 0, 0, 0, 0, 10, 10);
 
     // Fractional scaling factor
-    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", 100);
+    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(getApp()));
     scalefrac = FXMAX(1.0, res / 100.0);
 }
 

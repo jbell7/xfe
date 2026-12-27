@@ -1,5 +1,6 @@
 // This file contains FOX functions redefinitions used to fix some issues
 
+#include "xfeutils.h"
 #include <sys/file.h>
 
 #include <X11/Xlib.h>
@@ -4290,3 +4291,143 @@ long FXComposite::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
     }
     return 0;
 }
+
+// FOX functions that use the screenres registry setting
+
+void FXFont::create(){
+  if(!xid){
+    if(getApp()->isInitialized()){
+      FXTRACE((100,"%s::create %p\n",getClassName(),this));
+
+#if defined(HAVE_XFT_H)       ///// XFT /////
+
+      FXString family=getFamily();
+      FXString foundry=getFoundry();
+      FXint    res;
+
+      // Override screen resolution via registry
+      res=getApp()->reg().readUnsignedEntry("SETTINGS","screenres",xf_getscreendpi(getApp()));
+
+      FXTRACE((150,"%s::create: xft font\n",getClassName()));
+
+      // Try to match with specified family and foundry
+      if(!family.empty()){
+        family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS",family.text(),family.text());
+        if(!foundry.empty()){
+          foundry=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS",foundry.text(),foundry.text());
+          font=match(family,foundry,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+          }
+        if(!font){
+          font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+          }
+        }
+
+      // Uh-oh, we failed
+      if(!xid){ throw FXFontException("unable to create font"); }
+
+#else                           ///// XLFD /////
+
+      FXString family=getFamily();
+      FXString foundry=getFoundry();
+      FXint    res;
+
+      // Override screen resolution via registry
+      res=getApp()->reg().readUnsignedEntry("SETTINGS","screenres",xf_getscreendpi(getApp()));
+
+      FXTRACE((150,"%s::create: xlfd font\n",getClassName()));
+
+      // X11 font specification
+      if(hints&FXFont::X11){
+
+        // Resolve font name
+        actualName=xlfdFont(DISPLAY(getApp()),wantedName);
+
+        // Try load the font
+        font=XLoadQueryFont(DISPLAY(getApp()),actualName.text());
+        }
+
+      // Platform independent specification
+      if(!font){
+
+        // First we try to match with specified family and foundry
+        if(!family.empty()){
+          family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS",family.text(),family.text());
+          if(!foundry.empty()){
+            foundry=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS",foundry.text(),foundry.text());
+            font=match(family,foundry,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+            }
+          if(!font){
+            font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+            }
+          }
+
+        // Try based on hints
+        if(!font){
+
+          // Try swiss if we want swiss or indicated no preference
+          if((hints&(FXFont::Swiss|FXFont::System)) || !(hints&(FXFont::Decorative|FXFont::Modern|FXFont::Roman|FXFont::Script|FXFont::Swiss|FXFont::System))){
+            family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS","helvetica","helvetica");
+            font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+            if(!font){
+              family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS","lucida","lucida");
+              font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+              }
+            }
+
+          // Try roman
+          else if(hints&FXFont::Roman){
+            family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS","times","times");
+            font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+            if(!font){
+              family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS","charter","charter");
+              font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+              }
+            }
+
+          // Try modern
+          else if(hints&FXFont::Modern){
+            family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS","courier","courier");
+            font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+            if(!font){
+              family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS","lucidatypewriter","lucidatypewriter");
+              font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+              }
+            }
+
+          // Try decorative
+          else if(hints&FXFont::Decorative){
+            family=getApp()->reg().readStringEntry("FONTSUBSTITUTIONS","gothic","gothic");
+            font=match(family,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+            }
+
+          // Try anything
+          if(!font){
+            font=match(FXString::null,FXString::null,wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding,hints,res);
+            }
+          }
+        }
+
+      // If we still don't have a font yet, use fixed font
+      if(!font){
+
+        // Resolve font name
+        actualName="fixed";
+
+        // Try load the font
+        font=XLoadQueryFont(DISPLAY(getApp()),actualName.text());
+        }
+
+      // Remember font id
+      if(font){ xid=((XFontStruct*)font)->fid; }
+
+      // Uh-oh, we failed
+      if(!xid){ throw FXFontException("unable to create font"); }
+
+#endif
+
+      // What was really matched
+      FXTRACE((100,"wantedName=%s wantedSize=%d wantedWeight=%d wantedSlant=%d wantedSetwidth=%d wantedEncoding=%d\n",wantedName.text(),wantedSize,wantedWeight,wantedSlant,wantedSetwidth,wantedEncoding));
+      FXTRACE((100,"actualName=%s actualSize=%d actualWeight=%d actualSlant=%d actualSetwidth=%d actualEncoding=%d\n",actualName.text(),actualSize,actualWeight,actualSlant,actualSetwidth,actualEncoding));
+      }
+    }
+  }

@@ -6,6 +6,8 @@
 #define SIDE_SPACING        4
 #define HALFBOX_SIZE        4
 #define ICON_SPACING        4
+#define TICKSIZE            4
+#define MINOVERHANG         3
 
 #define _TE_REDEF_PAINT(control) \
     long FX##control::onPaint(FXObject*, FXSelector, void* ptr) \
@@ -19,9 +21,9 @@
 class ThemeEngine {
 public:
     // structs for passing relevant data to drawing functions
-    #define _TE_Window_VARS dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scaleint, backColor
+    #define _TE_Window_VARS dc, ev, isEnabled(), isActive(), isDefault(), hasFocus(), hasSelection(), underCursor(), options, flags, width, height, scalefloat, backColor
     struct CW_s { // window
-        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXint &scaleint; FXColor &backColor;
+        FXDCWindow &dc; FXEvent* ev; FXbool enabled; FXbool active; FXbool isDefault; FXbool focused; FXbool hasSelection; FXbool underCursor; FXuint &options; FXuint flags; FXint &width; FXint &height; FXfloat &scalefloat; FXColor &backColor;
     };
     virtual void paintWindow(CW_s);
     

@@ -229,6 +229,8 @@ static FXImage* imgFromGdkPixmap(FXApp* app, GdkPixmap* pm, int width, int heigh
     GtkStyle* style = gtk_style_attach(widget->style, pm); \
     [[maybe_unused]] GtkStateType state = c.underCursor ? GTK_STATE_PRELIGHT : GTK_STATE_NORMAL; \
     if (!c.enabled) state = GTK_STATE_INSENSITIVE; \
+    else if (c.hasSelection) state = GTK_STATE_SELECTED; \
+    /*else if (c.focused) state = GTK_STATE_ACTIVE;*/ \
     widget->allocation = { 0, 0, c.width, c.height }; \
     gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, "base", 0, 0, c.width, c.height);
 
@@ -236,6 +238,11 @@ static FXImage* imgFromGdkPixmap(FXApp* app, GdkPixmap* pm, int width, int heigh
     FXImage* img = imgFromGdkPixmap(c.dc.getApp(), pm, c.width, c.height); \
     if (img) { c.dc.drawImage(img, 0, 0); free(img); } \
     gtk_style_detach(style);
+
+#define ALLOCATE_MENU_ITEM(tx, ty, ix, iy, icon) \
+    tx = c.height, ty = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2; \
+    ix = 0, iy = 0; \
+    if (icon) { ix = (c.height - icon->getWidth()) / 2; iy = (c.height - icon->getHeight()) / 2; }
 
 void Gtk2Engine::paintWindow(CW_s c)
 {
@@ -666,19 +673,20 @@ void Gtk2Engine::paintCheckButton(CCB_s c)
 {
     BOILERPLATE(check_button)
 
-    int tx, is;
-	gtk_widget_style_get(check_button, "indicator-size", &tx, NULL);
-	gtk_widget_style_get(check_button, "indicator-spacing", &is, NULL);
-    is = c.height / 2 - tx / 2 - is;
+    int tx, ty, ix, is;
+	gtk_widget_style_get(check_button, "indicator-size", &is, NULL);
+    tx = c.height;
+    ty = (c.height - c.font->getTextHeight(c.label)) / 2;
+    ix = (tx - is) / 2;
 
     // widget
     switch (c.check) {
     case false:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, NULL, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, NULL, check_button, "checkbutton", ix, ix, is, is); break;
 	case true:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_IN, NULL, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_IN, NULL, check_button, "checkbutton", ix, ix, is, is); break;
 	case MAYBE:
-		gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, check_button, "checkbutton", is, is, tx, tx); break;
+		gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, check_button, "checkbutton", ix, ix, is, is); break;
     }
     if (c.focused)
     	gtk_paint_focus(style, pm, state, NULL, check_button, "checkbutton", 0, 0, c.width, c.height);
@@ -689,8 +697,8 @@ void Gtk2Engine::paintCheckButton(CCB_s c)
     if (!c.label.empty())
     {
         c.dc.setFont(c.font);
-        c.dc.setForeground(c.textColor);
-        drawLabel(c, tx, 0, c.width, c.height);
+        c.dc.setForeground(c.enabled ? c.textColor : c.borderColor);
+        drawLabel(c, tx, ty, c.font->getTextWidth(c.label), c.height);
     }
 }
 
@@ -698,41 +706,39 @@ void Gtk2Engine::paintRadioButton(CRB_s c)
 {
     BOILERPLATE(radio_button)
 
-    int tx, is;
-	gtk_widget_style_get(radio_button, "indicator-size", &tx, NULL);
-	gtk_widget_style_get(radio_button, "indicator-spacing", &is, NULL);
-    is = c.height / 2 - tx / 2 - is;
+    int tx, ty, ix, is;
+    gtk_widget_style_get(radio_button, "indicator-size", &is, NULL);
+    tx = c.height;
+    ty = (c.height - c.font->getTextHeight(c.label)) / 2;
+    ix = (tx - is) / 2;
 
     // widget
     switch (c.check) {
     case false:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
-	case true:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_IN, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
-	case MAYBE:
-		gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, radio_button, "radiobutton", is, is, tx, tx); break;
+        gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, NULL, radio_button, "radiobutton", ix, ix, is, is); break;
+    case true:
+        gtk_paint_option(style, pm, state, GTK_SHADOW_IN, NULL, radio_button, "radiobutton", ix, ix, is, is); break;
+    case MAYBE:
+        gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, radio_button, "radiobutton", ix, ix, is, is); break;
     }
     if (c.focused)
-    	gtk_paint_focus(style, pm, state, NULL, radio_button, "radiobutton", 0, 0, c.width, c.height);
+        gtk_paint_focus(style, pm, state, NULL, radio_button, "radiobutton", 0, 0, c.width, c.height);
 
     DRAW_PIXMAP_AND_FREE
 
-    // text
+    // Text
     if (!c.label.empty())
     {
         c.dc.setFont(c.font);
-        c.dc.setForeground(c.textColor);
-        drawLabel(c, tx, 0, c.width, c.height);
+        c.dc.setForeground(c.enabled ? c.textColor : c.borderColor);
+        drawLabel(c, tx, ty, c.font->getTextWidth(c.label), c.height);
     }
 }
 
-#define LEADSPACE 22
-#define TRAILSPACE 16
-
 void Gtk2Engine::paintMenuCommand(CMCo_s c)
 {
-    int xx = LEADSPACE, yy;
-
+    FXint tx, ty, ix, iy, ax = c.width - c.font->getTextWidth(c.accel) - 5;
+    ALLOCATE_MENU_ITEM(tx, ty, ix, iy, c.icon)
     BOILERPLATE(menu_item)
 
     // widget
@@ -746,26 +752,20 @@ void Gtk2Engine::paintMenuCommand(CMCo_s c)
     {
         if (c.icon)
         {
-            c.dc.drawIconSunken(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
+            c.dc.drawIconSunken(c.icon, ix, iy);
         }
         if (!c.label.empty())
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
-
             c.dc.setForeground(c.borderColor);
-            c.dc.drawText(xx + 1, yy + 1, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, yy + 1, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -789,25 +789,20 @@ void Gtk2Engine::paintMenuCommand(CMCo_s c)
             // Restore original pixels
             c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
 
-            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
+            c.dc.drawIcon(c.icon, ix, iy);
         }
         if (!c.label.empty())
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.seltextColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(c.height + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -832,25 +827,20 @@ void Gtk2Engine::paintMenuCommand(CMCo_s c)
             // Restore original pixels
             c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
 
-            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
+            c.dc.drawIcon(c.icon, ix, iy);
         }
         if (!c.label.empty())
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.textColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+                c.dc.drawText(ax, ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(c.height + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -859,39 +849,39 @@ void Gtk2Engine::paintMenuCommand(CMCo_s c)
 
 void Gtk2Engine::paintMenuCascade(CMCa_s c)
 {
-    int xx = LEADSPACE, yy = 0;
-
     BOILERPLATE(menu_item)
+
+    gfloat arrow_scaling = 0.7f;
+    gtk_widget_style_get(menu_item, "arrow-scaling", NULL);
+    FXint arrow_size = c.height * arrow_scaling;
+    FXint arrow_margin = (c.height - arrow_size) / 2;
 
     // widget
     if (c.enabled && c.active)
         gtk_paint_box(style, pm, GTK_STATE_PRELIGHT, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", 0, 0, c.width, c.height);
 
-    gtk_paint_arrow(style, pm, state, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", GTK_ARROW_RIGHT, true, c.width - TRAILSPACE + 4, (c.height-8)/2, 8, 8);
+    gtk_paint_arrow(style, pm, state, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", GTK_ARROW_RIGHT, true, c.width - arrow_size - arrow_margin, arrow_margin, arrow_size, arrow_size);
 
     DRAW_PIXMAP_AND_FREE
+
+    FXint tx, ty, ix, iy;
+    ALLOCATE_MENU_ITEM(tx, ty, ix, iy, c.icon)
 
     // icons and text
     if (!c.enabled)
     {
         if (c.icon)
         {
-            c.dc.drawIconSunken(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
+            c.dc.drawIconSunken(c.icon, ix, iy);
         }
         if (!c.label.empty())
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
-
             c.dc.setForeground(c.borderColor);
-            c.dc.drawText(xx + 1, yy + 1, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 2,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -915,21 +905,16 @@ void Gtk2Engine::paintMenuCascade(CMCa_s c)
             // Restore original pixels
             c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
 
-            c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
+            c.dc.drawIcon(c.icon, ix, iy);
         }
         if (!c.label.empty())
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.seltextColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -955,100 +940,96 @@ void Gtk2Engine::paintMenuCascade(CMCa_s c)
             c.icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, w, h);
 
             c.dc.drawIcon(c.icon, 3, (c.height - c.icon->getHeight()) / 2);
-            if (c.icon->getWidth() + 5 > xx)
-            {
-                xx = c.icon->getWidth() + 5;
-            }
         }
         if (!c.label.empty())
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.textColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
     }
 }
-
+#define LEADSPACE 22
 void Gtk2Engine::paintMenuCheck(CMCh_s c)
 {
     BOILERPLATE(check_menu_item)
-
-    int tx, xx = LEADSPACE, yy, is;
-
-    gtk_widget_style_get(check_button, "indicator-size", &tx, NULL);
-    gtk_widget_style_get(check_button, "indicator-spacing", &is, NULL);
-    is = c.height / 2 - tx / 2 - is;
 
     // widget
     if (c.enabled && c.active)
         gtk_paint_box(style, pm, GTK_STATE_PRELIGHT, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", 0, 0, c.width, c.height);
 
-    switch (c.check) {
-    case false:
-        gtk_paint_check(style, pm, state, GTK_SHADOW_OUT, NULL, check_menu_item, "check", is, is, tx, tx); break;
-    case true:
-        gtk_paint_check(style, pm, state, GTK_SHADOW_IN, NULL, check_menu_item, "check", is, is, tx, tx); break;
-    case MAYBE:
-        gtk_paint_check(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, check_menu_item, "check", is, is, tx, tx); break;
+    // cache checkbox
+    FXint is;
+    gtk_widget_style_get(check_button, "indicator-size", &is, NULL);
+    is *= c.scalefloat;
+    static FXImage* check[3][5] = {};
+    if (!check[c.check][state])
+    {
+        GdkPixmap* check_pm = gdk_pixmap_new(window->window, is, is, -1);
+        GtkShadowType shadow = c.check == MAYBE ? GTK_SHADOW_ETCHED_IN :
+            c.check ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
+
+        gdk_draw_drawable(check_pm, style->base_gc[state], pm, (c.height - is) / 2, (c.height - is) / 2, 0, 0, is, is);
+        gtk_paint_check(style, check_pm, state, shadow, NULL, check_menu_item, "check", 0, 0, is, is);
+
+        check[c.check][state] = imgFromGdkPixmap(c.dc.getApp(), check_pm, is, is);
     }
 
+    FXint tx, ty, ix, iy;
+    ALLOCATE_MENU_ITEM(tx, ty, ix, iy, check[c.check][state])
     DRAW_PIXMAP_AND_FREE
+    c.dc.drawImage(check[c.check][state], ix, iy);
 
     // text
     if (!c.label.empty())
     {
         if (!c.enabled)
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
-
             c.dc.setForeground(c.borderColor);
-            c.dc.drawText(xx + 1, yy + 1, c.label);
+            c.dc.drawText(tx + 1, ty + 1, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, yy + 1, c.accel);
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, ty + 1, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 2,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
         else if (c.active)
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.seltextColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
         else
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.textColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -1059,76 +1040,77 @@ void Gtk2Engine::paintMenuRadio(CMR_s c)
 {
     BOILERPLATE(radio_menu_item)
 
-    int tx, xx = LEADSPACE, yy, is;
-
-    gtk_widget_style_get(radio_button, "indicator-size", &tx, NULL);
-    gtk_widget_style_get(radio_button, "indicator-spacing", &is, NULL);
-    is = c.height / 2 - tx / 2 - is;
-
     // widget
     if (c.enabled && c.active)
         gtk_paint_box(style, pm, GTK_STATE_PRELIGHT, GTK_SHADOW_NONE, NULL, menu_item, "menuitem", 0, 0, c.width, c.height);
 
-    switch (c.check) {
-    case false:
-        gtk_paint_option(style, pm, state, GTK_SHADOW_OUT, NULL, radio_menu_item, "radio", is, is, tx, tx); break;
-    case true:
-        gtk_paint_option(style, pm, state, GTK_SHADOW_IN, NULL, radio_menu_item, "radio", is, is, tx, tx); break;
-    case MAYBE:
-        gtk_paint_option(style, pm, state, GTK_SHADOW_ETCHED_IN, NULL, radio_menu_item, "radio", is, is, tx, tx); break;
+    // cache radio
+    FXint is;
+    gtk_widget_style_get(radio_button, "indicator-size", &is, NULL);
+    is *= c.scalefloat;
+    static FXImage* radio[3][5] = {};
+    if (!radio[c.check][state])
+    {
+        GdkPixmap* radio_pm = gdk_pixmap_new(window->window, is, is, -1);
+        GtkShadowType shadow = c.check == MAYBE ? GTK_SHADOW_ETCHED_IN :
+            c.check ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
+
+        gdk_draw_drawable(radio_pm, style->base_gc[state], pm, (c.height - is) / 2, (c.height - is) / 2, 0, 0, is, is);
+        gtk_paint_option(style, radio_pm, state, shadow, NULL, radio_menu_item, "radio", 0, 0, is, is);
+
+        radio[c.check][state] = imgFromGdkPixmap(c.dc.getApp(), radio_pm, is, is);
     }
 
+    FXint tx, ty, ix, iy;
+    ALLOCATE_MENU_ITEM(tx, ty, ix, iy, radio[c.check][state])
     DRAW_PIXMAP_AND_FREE
+    c.dc.drawImage(radio[c.check][state], ix, iy);
 
     // text
     if (!c.label.empty())
     {
         if (!c.enabled)
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
-
             c.dc.setForeground(c.borderColor);
-            c.dc.drawText(xx + 1, yy + 1, c.label);
+            c.dc.drawText(tx + 1, ty + 1, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, yy + 1, c.accel);
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel) + 1, ty + 1, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, yy + 2,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff) + 1, ty + 2,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
         else if (c.active)
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.seltextColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
         else
         {
-            yy = c.font->getFontAscent() + (c.height - c.font->getFontHeight()) / 2;
             c.dc.setFont(c.font);
             c.dc.setForeground(c.textColor);
-            c.dc.drawText(xx, yy, c.label);
+            c.dc.drawText(tx, ty, c.label);
             if (!c.accel.empty())
             {
-                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), yy, c.accel);
+                c.dc.drawText(c.width - LEADSPACE - c.font->getTextWidth(c.accel), ty, c.accel);
             }
             if (0 <= c.hotoff)
             {
-                c.dc.fillRectangle(xx + c.font->getTextWidth(&c.label[0], c.hotoff), yy + 1,
+                c.dc.fillRectangle(tx + c.font->getTextWidth(&c.label[0], c.hotoff), ty + 1,
                                  c.font->getTextWidth(&c.label[c.hotoff], wclen(&c.label[c.hotoff])), 1);
             }
         }
@@ -1164,7 +1146,6 @@ void Gtk2Engine::paintMenuTitle(CMT_s c)
         if (c.icon)
         {
             c.dc.drawIcon(c.icon, xx, yy + (c.height - c.icon->getHeight()) / 2);
-            xx += 5 + c.icon->getWidth();
         }
 
         if (!c.label.empty())
@@ -1184,7 +1165,6 @@ void Gtk2Engine::paintMenuTitle(CMT_s c)
         if (c.icon)
         {
             c.dc.drawIconSunken(c.icon, xx, yy + (c.height - c.icon->getHeight()) / 2);
-            xx += 5 + c.icon->getWidth();
         }
         if (!c.label.empty())
         {

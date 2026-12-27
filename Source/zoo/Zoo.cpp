@@ -19,7 +19,7 @@ FXString homedir;
 FXString xdgdatahome;
 FXString xdgconfighome;
 
-FXint scaleint = 1;
+FXfloat scalefloat = 1;
 FXString execpath;
 
 // application class
@@ -213,6 +213,11 @@ int main(int argc, char *argv[])
 	// Read Xfe settings
 	FXRegistry* reg_xfe = new FXRegistry(XFEAPPNAME, XFEVDRNAME);
 	reg_xfe->read();
+
+    // Compute integer and fractional scaling factors depending on the monitor resolution
+    FXint res = reg_xfe->readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(&application));
+    scalefloat = res / 100.0;
+
 	delete reg_xfe;
 
 	FXuint iconpathstatus;

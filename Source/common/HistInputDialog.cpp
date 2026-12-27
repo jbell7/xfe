@@ -246,7 +246,7 @@ void HistInputDialog::setApplications(const FXString& pathname, const FXString& 
     }
 
     // Fractional scaling factor
-    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", 100);
+    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(getApp()));
     double scalefrac = FXMAX(1.0, res / 100.0);
 
     applications->clearItems();

@@ -48,7 +48,7 @@ FXString homedir;
 FXString xdgdatahome;
 FXString xdgconfighome;
 
-FXint scaleint = 1;
+FXfloat scalefloat = 1;
 FXString execpath;
 
 // Main window (not used but necessary for compilation)

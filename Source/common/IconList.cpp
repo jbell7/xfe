@@ -987,7 +987,7 @@ IconList::IconList(FXComposite* p, FXuint *ic, FXuint nc, FXObject* tgt, FXSelec
     relative_resize = getApp()->reg().readUnsignedEntry("SETTINGS", "relative_resize", true);
 
     // Fractional scaling factor
-    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", 100);
+    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(getApp()));
     scalefrac = FXMAX(1.0, res / 100.0);
 
     // Columns id and number

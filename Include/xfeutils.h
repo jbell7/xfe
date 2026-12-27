@@ -711,4 +711,6 @@ FXString xf_substitutecase(const FXString&, const FXString&, const FXString&, bo
 
 FXulong xf_hashfile(const FXchar*);
 
+FXint xf_getscreendpi(FXApp* app);
+
 #endif

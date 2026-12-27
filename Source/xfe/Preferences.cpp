@@ -998,7 +998,7 @@ on a custom theme to rename or remove it.)"), NULL, JUSTIFY_LEFT, 0, 0, 0, 0, 0,
     spindpi = new FXSpinner(matrix, 4, this, ID_UIDPI, JUSTIFY_RIGHT | LAYOUT_FILL_X | LAYOUT_FILL_ROW, 0, 0, 0, 0, 2,
                             2, 1, 1);
     spindpi->setRange(60, 800);
-    uidpi = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", 100);
+    uidpi = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(getApp()));
     spindpi->setValue(uidpi);
 
     // Find iconpath from the Xfe registry settings or set it to default

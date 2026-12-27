@@ -49,7 +49,7 @@ FXString homedir;
 FXString xdgdatahome;
 FXString xdgconfighome;
 
-FXint scaleint = 1;
+FXfloat scalefloat = 1;
 FXString execpath;
 
 // Start the whole thing

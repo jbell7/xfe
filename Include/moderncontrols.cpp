@@ -7,7 +7,7 @@
 static Gtk2Engine te;
 
 // Integer UI scaling factor
-extern FXint scaleint;
+extern FXfloat scalefloat;
 
 // repaint widgets on mouseover
 
@@ -34,57 +34,12 @@ long FXButton::onLeave(FXObject* sender, FXSelector sel, void* ptr)
 }
 
 // blink the cursor
-long FXTextField::onBlink(FXObject*,FXSelector,void*){
+long FXTextField::onBlink(FXObject*,FXSelector,void*)
+{
     drawCursor(flags);
     flags^= FLAG_CARET;
     getApp()->addTimeout(this, ID_BLINK, getApp()->getBlinkSpeed());
     return 0;
-}
-
-// ensure enough room for checkbox
-
-FXint FXCheckButton::getDefaultWidth(){
-    FXint tw=0,s=0,w;
-    if (!label.empty())
-    {
-        tw=labelWidth(label);
-        s=4;
-    }
-    w = options & (ICON_AFTER_TEXT|ICON_BEFORE_TEXT) ? tw+32+s : FXMAX(tw,32);
-    return padleft + padright + w + (border<<1);
-}
-
-FXint FXCheckButton::getDefaultHeight(){
-    FXint th=0,h;
-    if (!label.empty())
-    {
-        th=labelHeight(label);
-    }
-    h = options & (ICON_ABOVE_TEXT|ICON_BELOW_TEXT) ? th+13 : FXMAX(th,13);
-    return padtop + padbottom + h + (border<<1);
-}
-
-// same as above
-
-FXint FXRadioButton::getDefaultWidth(){
-    FXint tw=0,s=0,w;
-    if (!label.empty())
-    {
-        tw=labelWidth(label);
-        s=4;
-    }
-    w = options & (ICON_AFTER_TEXT|ICON_BEFORE_TEXT) ? tw+32+s : FXMAX(tw,32);
-    return padleft + padright + w + (border<<1);
-}
-
-FXint FXRadioButton::getDefaultHeight(){
-    FXint th=0,h;
-    if (!label.empty())
-    {
-        th=labelHeight(label);
-    }
-    h = options & (ICON_ABOVE_TEXT|ICON_BELOW_TEXT) ? th+13 : FXMAX(th,13);
-    return padtop + padbottom + h + (border<<1);
 }
 
 // redirect onPaint() functions to the theme engine
@@ -637,3 +592,130 @@ void FXScrollBar::drawDownArrow(FXDCWindow& dc,FXint x,FXint y,FXint w,FXint h,F
     FXEvent* ev = NULL;
     te.drawScrollBarDownArrow({ _TE_ScrollBar_VARS }, x, y, w, h, down);
 }
+
+// factore scalefloat in getDefaultWidth/getDefaultHeight functions
+
+FXint FXCheckButton::getDefaultWidth()
+{
+    FXint tw=0,s=0,w;
+    if (!label.empty())
+    {
+        tw=labelWidth(label);
+    }
+    w = options & (ICON_AFTER_TEXT|ICON_BEFORE_TEXT) ? tw+32+s : FXMAX(tw,32);
+    w*= scalefloat;
+    return padleft + padright + w + (border<<1);
+}
+
+FXint FXCheckButton::getDefaultHeight()
+{
+    FXint th=0,h;
+    if (!label.empty())
+    {
+        th=labelHeight(label);
+    }
+    h = options & (ICON_ABOVE_TEXT|ICON_BELOW_TEXT) ? th+13 : FXMAX(th,13);
+    h*= scalefloat;
+    return padtop + padbottom + h + (border<<1);
+}
+
+FXint FXRadioButton::getDefaultWidth()
+{
+    FXint tw=0,s=0,w;
+    if (!label.empty())
+    {
+        tw=labelWidth(label);
+    }
+    w = options & (ICON_AFTER_TEXT|ICON_BEFORE_TEXT) ? tw+32+s : FXMAX(tw,32);
+    return (padleft + padright + w + (border<<1)) * scalefloat;
+}
+
+FXint FXRadioButton::getDefaultHeight()
+{
+    FXint th=0,h;
+    if (!label.empty())
+    {
+        th=labelHeight(label);
+    }
+    h = options & (ICON_ABOVE_TEXT|ICON_BELOW_TEXT) ? th+13 : FXMAX(th,13);
+    return (padtop + padbottom + h + (border<<1)) * scalefloat;
+}
+
+FXint FXLabel::getDefaultWidth(){
+  FXint tw=0,iw=0,s=0,w;
+  if(!label.empty()){
+    tw=labelWidth(label);
+    }
+  if(icon){
+    iw=icon->getWidth();
+    }
+  if(iw && tw) s=4;
+  if(!(options&(ICON_AFTER_TEXT|ICON_BEFORE_TEXT))) w=FXMAX(tw,iw); else w=tw+iw+s;
+  return (w+padleft+padright+(border<<1)) * scalefloat;
+  }
+
+FXint FXLabel::getDefaultHeight(){
+  FXint th=0,ih=0,h;
+  if(!label.empty()){
+    th=labelHeight(label);
+    }
+  if(icon){
+    ih=icon->getHeight();
+    }
+  if(!(options&(ICON_ABOVE_TEXT|ICON_BELOW_TEXT))) h=FXMAX(th,ih); else h=th+ih;
+  return (h+padtop+padbottom+(border<<1)) * scalefloat;
+  }
+
+FXint FXComposite::getDefaultWidth(){
+  FXWindow *child;
+  FXint t,w=0;
+  for(child=getFirst(); child; child=child->getNext()){
+    if(child->shown()){
+      t=child->getX()+child->getWidth();
+      if(w<t) w=t;
+      }
+    }
+  return w * scalefloat;
+  }
+
+FXint FXComposite::getDefaultHeight(){
+  FXWindow *child;
+  FXint t,h=0;
+  for(child=getFirst(); child; child=child->getNext()){
+    if(child->shown()){
+      t=child->getY()+child->getHeight();
+      if(h<t) h=t;
+      }
+    }
+  return h * scalefloat;
+  }
+
+FXint FXSlider::getDefaultWidth(){
+  FXint w;
+  if(options&SLIDER_VERTICAL){
+    if(options&SLIDER_INSIDE_BAR) w=4+headsize/2;
+    else if(options&(SLIDER_ARROW_LEFT|SLIDER_ARROW_RIGHT)) w=slotsize+MINOVERHANG*2+headsize/2;
+    else w=slotsize+MINOVERHANG*2;
+    if(options&SLIDER_TICKS_LEFT) w+=TICKSIZE;
+    if(options&SLIDER_TICKS_RIGHT) w+=TICKSIZE;
+    }
+  else{
+    w=headsize+4;
+    }
+  return (w+padleft+padright+(border<<1)) * scalefloat;
+  }
+
+FXint FXSlider::getDefaultHeight(){
+  FXint h;
+  if(options&SLIDER_VERTICAL){
+    h=headsize+4;
+    }
+  else{
+    if(options&SLIDER_INSIDE_BAR) h=4+headsize/2;
+    else if(options&(SLIDER_ARROW_UP|SLIDER_ARROW_DOWN)) h=slotsize+2*MINOVERHANG+headsize/2;
+    else h=slotsize+MINOVERHANG*2;
+    if(options&SLIDER_TICKS_TOP) h+=TICKSIZE;
+    if(options&SLIDER_TICKS_BOTTOM) h+=TICKSIZE;
+    }
+  return (h+padtop+padbottom+(border<<1)) * scalefloat;
+  }

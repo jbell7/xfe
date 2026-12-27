@@ -33,7 +33,7 @@ IconDict::IconDict(FXApp* a, const FXString& p) : path(p)
     source = new FXIconSource(a);
 
     // Fractional scaling factor
-    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", 100);
+    FXint res = getApp()->reg().readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(getApp()));
     scalefrac = FXMAX(1.0, res / 100.0);
 }
 

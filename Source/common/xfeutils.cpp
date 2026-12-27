@@ -3,6 +3,7 @@
 // Also supports a timeout on the stat and lstat function (this is the reason
 // why some standard FOX function cannot be used and are rewritten here)
 
+#include <X11/extensions/Xrandr.h>
 #include <sys/time.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -13,6 +14,7 @@
 #include <fxkeys.h>
 #include <FXPNGIcon.h>
 
+#include "fxdefs.h"
 #include "i18n.h"
 #include "xfedefs.h"
 #include "icons.h"
@@ -2192,4 +2194,35 @@ FXulong xf_hashfile(const FXchar* filename)
     fclose(file);
 
     return (FXulong)FXMAX(hash, 0);
+}
+
+// calculate DPI from primary output
+FXint xf_getscreendpi(FXApp* app)
+{
+    static FXint screendpi = 0;
+    if (screendpi)
+        return screendpi;
+
+    Display* dpy = (Display*)app->getDisplay();
+    Window root = DefaultRootWindow(dpy);
+    RROutput primary = XRRGetOutputPrimary(dpy, root);
+    XRRScreenResources* res = XRRGetScreenResourcesCurrent(dpy, root);
+
+    for (int i=0; i<res->noutput; i++)
+    {
+        XRROutputInfo* output = XRRGetOutputInfo(dpy, res, res->outputs[i]);
+        if (!output || output->crtc == None || !output->mm_height)
+            continue;
+
+        if (i && res->outputs[i-1] == primary)
+            break;
+
+        XRRCrtcInfo* crtc = XRRGetCrtcInfo(dpy, res, output->crtc);
+        screendpi = crtc->height * 25.4 / output->mm_height;
+    }
+
+    if (!screendpi)
+        screendpi = 100;
+
+    return screendpi;
 }

@@ -31,7 +31,7 @@ FXMainWindow* mainWindow = NULL;
 FXString execpath;
 
 // Integer UI scaling factor
-FXint scaleint = 1;
+FXfloat scalefloat = 1;
 
 
 // Startup notification
@@ -491,31 +491,10 @@ int main(int argc, char* argv[])
 
     // Write package format
     application->reg().writeUnsignedEntry("SETTINGS", "package_format", pkg_format);
-
+xf_getscreendpi(application);
     // Integer scaling factor depending on the monitor resolution
-    FXint res = application->reg().readUnsignedEntry("SETTINGS", "screenres", 100);
-    scaleint = round(res / 100.0);
-
-    // Redefine the default hand cursor depending on the integer scaling factor
-    FXCursor* hand;
-    if (scaleint == 1)
-    {
-        hand = new FXCursor(application, hand1_bits, hand1_mask_bits, hand1_width, hand1_height, hand1_x_hot,
-                            hand1_y_hot);
-    }
-    else if (scaleint == 2)
-    {
-        hand = new FXCursor(application, hand2_bits, hand2_mask_bits, hand2_width, hand2_height, hand2_x_hot,
-                            hand2_y_hot);
-    }
-    else
-    {
-        hand = new FXCursor(application, hand3_bits, hand3_mask_bits, hand3_width, hand3_height, hand3_x_hot,
-                            hand3_y_hot);
-    }
-    FXCursor* previousHand = application->getDefaultCursor(DEF_HAND_CURSOR);
-    application->setDefaultCursor(DEF_HAND_CURSOR, hand);
-    delete previousHand;
+    FXint res = application->reg().readUnsignedEntry("SETTINGS", "screenres", xf_getscreendpi(application));
+    scalefloat = res / 100.0;
 
     // Set base and border colors (to change the default colors at first run)
     FXColor basecolor = application->reg().readColorEntry("SETTINGS", "basecolor", FXRGB(237, 236, 235));
