@@ -1,7 +1,6 @@
 #pragma once
 
 #include "fxdefs.h"
-#include <fx.h>
 
 #define SIDE_SPACING        4
 #define HALFBOX_SIZE        4
@@ -128,14 +127,14 @@ public:
                 };
                 virtual void paintToolBarGrip(CTBG_s c);
                 
-            #define _TE_Header_VARS { _TE_Frame_VARS }, textColor, font, pos, active, activepos, activesize, offset
+            #define _TE_Header_VARS { _TE_Frame_VARS }, textColor, font, active, activepos, activesize, offset
             struct CH_s : CF_s {
-                FXColor &textColor; FXFont* &font; FXint &pos; FXint &active; FXint &activepos; FXint &activesize; FXint &offset;
+                FXColor &textColor; FXFont* &font; FXint &active; FXint &activepos; FXint &activesize; FXint &offset;
             };
 
-                #define _TE_HeaderItem_VARS { _TE_Header_VARS }, items[i]->label, items[i]->icon, items[i]->state, items[i]->isPressed(), x, y, w, h
+                #define _TE_HeaderItem_VARS { _TE_Header_VARS }, items[i]->label, items[i]->icon, items[i]->state, items[i]->isPressed(), items[i]->pos, x, y, w, h
                 struct CHI_s : CH_s {
-                    FXString label; FXIcon* icon; FXuint state; FXbool pressed; FXint x; FXint y; FXint w; FXint h;
+                    FXString label; FXIcon* icon; FXuint state; FXbool pressed; FXint &pos; FXint x; FXint y; FXint w; FXint h;
                 };
                 virtual void paintHeaderItem(CHI_s c);
 
@@ -411,6 +410,7 @@ public:
     void drawCursor(CTF_s c, FXuint state) override;
     void paintCheckButton(CCB_s c) override;
     void paintRadioButton(CRB_s c) override;
+    void paintOptionMenu(COM_s c) override;
     void paintMenuCommand(CMCo_s c) override;
     void paintMenuCheck(CMCh_s c) override;
     void paintMenuRadio(CMR_s c) override;

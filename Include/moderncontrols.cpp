@@ -11,25 +11,15 @@ extern FXfloat scalefloat;
 
 // repaint widgets on mouseover
 
-long FXButton::onEnter(FXObject* sender, FXSelector sel, void* ptr)
+long FXWindow::onEnter(FXObject* sender, FXSelector sel, void* ptr)
 {
-    FXLabel::onEnter(sender, sel, ptr);
-    if (isEnabled())
-    {
-        if((flags&FLAG_PRESSED) && (state!=STATE_ENGAGED)) setState(STATE_DOWN);
-        update();
-    }
+    update();
     return 1;
 }
 
-long FXButton::onLeave(FXObject* sender, FXSelector sel, void* ptr)
+long FXWindow::onLeave(FXObject* sender, FXSelector sel, void* ptr)
 {
-    FXLabel::onLeave(sender, sel, ptr);
-    if (isEnabled())
-    {
-        if((flags&FLAG_PRESSED) && (state!=STATE_ENGAGED)) setState(STATE_UP);
-        update();
-    }
+    update();
     return 1;
 }
 
@@ -81,7 +71,7 @@ _TE_REDEF_PAINT(Knob)
 
 long FXSlider::onMotion(FXObject*,FXSelector,void* ptr){
   FXEvent *event=(FXEvent*)ptr;
-  FXint xx,yy,ww,hh,p,h,travel;
+  FXint xx,yy,ww,hh,p,h,travel,lo,hi;
   if(!isEnabled()) return 0;
   if(flags&FLAG_PRESSED){
     yy=border+padtop+2;
@@ -94,6 +84,8 @@ long FXSlider::onMotion(FXObject*,FXSelector,void* ptr){
       if(h<yy) h=yy;
       if(h>yy+travel) h=yy+travel;
       if(h!=headpos){
+        FXMINMAX(lo,hi,headpos,h);
+        headpos=h;
         update();
         }
       if(travel>0)
@@ -107,6 +99,8 @@ long FXSlider::onMotion(FXObject*,FXSelector,void* ptr){
       if(h<xx) h=xx;
       if(h>xx+travel) h=xx+travel;
       if(h!=headpos){
+        FXMINMAX(lo,hi,headpos,h);
+        headpos=h;
         update();
         }
       if(travel>0)

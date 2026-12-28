@@ -380,7 +380,7 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     dirpanel_places_tree = new FXRadioButton(vframe, _("Places and tree"), this, ID_DIRPANEL_PLACES_TREE);
     dirpanel_places = new FXRadioButton(vframe, _("Places"), this, ID_DIRPANEL_PLACES);
     dirpanel_tree = new FXRadioButton(vframe, _("Tree"), this, ID_DIRPANEL_TREE);
-    dirpanel_mode = getApp()->reg().readUnsignedEntry("OPTIONS", "dirpanel_mode", 0);
+    dirpanel_mode = getApp()->reg().readUnsignedEntry("OPTIONS", "dirpanel_mode", 1);
 
     if (dirpanel_mode == 0)
     {

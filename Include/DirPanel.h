@@ -15,6 +15,8 @@ class DirPanel : public FXVerticalFrame
 {
     FXDECLARE(DirPanel)
 protected:
+    FXVerticalFrame* placesframe = NULL;
+    FXVerticalFrame* treeframe = NULL;
     DirList* dirlist = NULL;
     PlacesList* placeslist = NULL;
     MountsList* mountslist = NULL;
@@ -42,6 +44,8 @@ protected:
     FXbool fromPaste = false;
     FXWindow* focuswindow = NULL;
     TextLabel* paneltitle = NULL;                  // Panel title
+    FXOptionMenu* switcher = NULL;                 // Switcher
+    FXPopup* switcher_pup = NULL;
     FXTabBook* tabbook = NULL;                     // Tab book
     FXbool isactive = false;                       // Flag to indicate is panel has keyboard focus
     FXbool stopListRefresh = false;                // To stop refreshing in some cases
@@ -123,6 +127,8 @@ public:
         ID_MOUNT,
         ID_UMOUNT,
 #endif
+        ID_PANELMODE_PLACES,
+        ID_PANELMODE_TREE,
         ID_LAST,
     };
     long exploreUp(DirItem* item, const DirItem* rootitem, const int task);
@@ -200,6 +206,8 @@ public:
     long onCmdFocus(FXObject*, FXSelector, void*);
     long onCmdStopListRefreshTimer(FXObject*, FXSelector, void*);
     long onUpdDirsizeRefresh(FXObject*, FXSelector, void*);
+    long onCmdPanelModePlaces(FXObject* sender, FXSelector, void*);
+    long onCmdPanelModeTree(FXObject* sender, FXSelector, void*);
 
 #if defined(linux)
     long onCmdMount(FXObject*, FXSelector, void*);

@@ -38,6 +38,35 @@ static GtkWidget* vslider;
 static GtkWidget* progressbar;
 static GtkWidget* treeview;
 
+static GdkColor makeGdkColor(FXColor color)
+{
+    return GdkColor{ 0,
+        static_cast<guint16>(FXREDVAL(color)*256),
+        static_cast<guint16>(FXGREENVAL(color)*256),
+        static_cast<guint16>(FXBLUEVAL(color)*256)
+    };
+}
+
+static GdkColor makePrelightColor(FXColor color)
+{
+    // "Can you imagine a color that doesn't exist?"
+    // we want a lighter and desaturated color for active header items and mouseover states
+    FXfloat h,s,v,r,g,b;
+    r = FXREDVAL(color)/255.0f;
+    g = FXGREENVAL(color)/255.0f;
+    b = FXBLUEVAL(color)/255.0f;
+    fxrgb_to_hsv(h, s, v, r, g, b);
+    s = 0.1f;
+    v = 0.9f;
+    fxhsv_to_rgb(r, g, b, h, s, v);
+
+    return GdkColor{ 0,
+        static_cast<guint16>(r * 65535.0f + 0.5f),
+        static_cast<guint16>(g * 65535.0f + 0.5f),
+        static_cast<guint16>(b * 65535.0f + 0.5f)
+    };
+}
+
 static void initEngine(FXApp* app) {
 	static FXbool init = false;
 	if (init)
@@ -51,55 +80,55 @@ static void initEngine(FXApp* app) {
 
     // override gtk-color-scheme
 
-    FXColor base_color = app->getBaseColor();
-    FXColor back_color = app->getBackColor();
-    FXColor fore_color = app->getForeColor();
-    FXColor tip_back_color = app->getTipbackColor();
-    FXColor tip_fore_color = app->getTipforeColor();
-    FXColor sel_back_color = app->getSelbackColor();
-    FXColor sel_fore_color = app->getSelforeColor();
-    FXColor sel_hilite_color = app->getHiliteColor();
-    FXColor sel_menu_back_color = app->getSelMenuBackColor();
-    FXColor sel_menu_fore_color = app->getSelMenuTextColor();
-    FXColor border_color = app->getBorderColor();
-    FXColor shadow_color = app->getShadowColor();
-    FXColor hi_sel_back_color = makeHiliteColor(sel_back_color);
+    GdkColor base_color = makeGdkColor(app->getBackColor()); // (back color and base is flipped in FOX)
+    GdkColor bg_color = makeGdkColor(app->getBaseColor());
+    GdkColor fg_color = makeGdkColor(app->getForeColor());
+    GdkColor border_color = makeGdkColor(app->getBorderColor());
+    GdkColor shadow_color = makeGdkColor(app->getShadowColor());
+    GdkColor selected_bg_color = makeGdkColor(app->getSelbackColor());
+    GdkColor selected_fg_color = makeGdkColor(app->getSelforeColor());
+    GdkColor tooltip_bg_color = makeGdkColor(app->getTipbackColor());
+    GdkColor tooltip_fg_color = makeGdkColor(app->getTipforeColor());
+    GdkColor hilite_color = makeGdkColor(app->getHiliteColor());
+    GdkColor prelight_color = makePrelightColor(app->getSelbackColor());
+    GdkColor menu_bg_prelight_color = makeGdkColor(app->getSelMenuBackColor());
+    GdkColor menu_fg_prelight_color = makeGdkColor(app->getSelMenuTextColor());
     FXString scheme = FXStringFormat(
-        "base_color:#%02X%02X%02X\n"
-        "fg_color:#%02X%02X%02X\n"
-        "tooltip_bg_color:#%02X%02X%02X\n"
-        "tooltip_fg_color:#%02X%02X%02X\n"
-        "selected_bg_color:#%02X%02X%02X\n"
-        "selected_fg_color:#%02X%02X%02X\n"
-        "text_color:#%02X%02X%02X\n"
-        "bg_color:#%02X%02X%02X\n"
-        "hilite_color:#%02X%02X%02X\n"
-        "menu_bg_prelight_color:#%02X%02X%02X\n"
-        "menu_fg_prelight_color:#%02X%02X%02X\n"
-        "border_color:#%02X%02X%02X\n"
-        "shadow_color:#%02X%02X%02X\n"
-        "hilite_sel_bg_color:#%02X%02X%02X\n",
-        FXREDVAL(back_color), FXGREENVAL(back_color), FXBLUEVAL(back_color), // base color (back color and base is flipped in FOX)
-        FXREDVAL(fore_color), FXGREENVAL(fore_color), FXBLUEVAL(fore_color), // fore color
-        FXREDVAL(tip_back_color), FXGREENVAL(tip_back_color), FXBLUEVAL(tip_back_color), // tooltip background color
-        FXREDVAL(tip_fore_color), FXGREENVAL(tip_fore_color), FXBLUEVAL(tip_fore_color), // tooltip foreground color
-        FXREDVAL(sel_back_color), FXGREENVAL(sel_back_color), FXBLUEVAL(sel_back_color), // selected background
-        FXREDVAL(sel_fore_color), FXGREENVAL(sel_fore_color), FXBLUEVAL(sel_fore_color), // selected foreground
-        FXREDVAL(fore_color), FXGREENVAL(fore_color), FXBLUEVAL(fore_color), // text color
-        FXREDVAL(base_color), FXGREENVAL(base_color), FXBLUEVAL(base_color),  // back color
-        FXREDVAL(sel_hilite_color), FXGREENVAL(sel_hilite_color), FXBLUEVAL(sel_hilite_color),  // hilighted background color
-        FXREDVAL(sel_menu_back_color), FXGREENVAL(sel_menu_back_color), FXBLUEVAL(sel_menu_back_color),  // selected menu color
-        FXREDVAL(sel_menu_fore_color), FXGREENVAL(sel_menu_fore_color), FXBLUEVAL(sel_menu_fore_color),  // selected menu color
-        FXREDVAL(border_color), FXGREENVAL(border_color), FXBLUEVAL(border_color),  // back color
-        FXREDVAL(shadow_color), FXGREENVAL(shadow_color), FXBLUEVAL(shadow_color),  // shadow color
-        FXREDVAL(hi_sel_back_color), FXGREENVAL(hi_sel_back_color), FXBLUEVAL(hi_sel_back_color)  // shadow color
+        "base_color:%s\n"
+        "bg_color:%s\n"
+        "fg_color:%s\n"
+        "text_color:%s\n"
+        "border_color:%s\n"
+        "shadow_color:%s\n"
+        "selected_bg_color:%s\n"
+        "selected_fg_color:%s\n"
+        "tooltip_bg_color:%s\n"
+        "tooltip_fg_color:%s\n"
+        "hilite_color:%s\n"
+        "prelight_color:%s\n"
+        "menu_bg_prelight_color:%s\n"
+        "menu_fg_prelight_color:%s\n",
+        gdk_color_to_string(&base_color), // base color
+        gdk_color_to_string(&bg_color), // back color
+        gdk_color_to_string(&fg_color), // fore color
+        gdk_color_to_string(&fg_color), // text color
+        gdk_color_to_string(&border_color), // back color
+        gdk_color_to_string(&shadow_color), // shadow color
+        gdk_color_to_string(&selected_bg_color), // selected background
+        gdk_color_to_string(&selected_fg_color), // selected foreground
+        gdk_color_to_string(&tooltip_bg_color), // tooltip background color
+        gdk_color_to_string(&tooltip_fg_color), // tooltip foreground color
+        gdk_color_to_string(&hilite_color), // hilighted background color
+        gdk_color_to_string(&prelight_color), // mouseover color
+        gdk_color_to_string(&menu_bg_prelight_color), // selected menu color
+        gdk_color_to_string(&menu_fg_prelight_color) // selected menu color
     );
     GtkSettings* settings = gtk_settings_get_default();
     g_object_set(settings, "gtk-color-scheme", scheme.text(), NULL);
     gtk_rc_parse_string(
         "style \"fox\" {\n"
         "    bg[NORMAL] = @bg_color\n"
-        "    bg[PRELIGHT] = mix(0.333, shade(0.666, @hilite_sel_bg_color), @base_color)\n"
+        "    bg[PRELIGHT] = @prelight_color\n"
         "    bg[ACTIVE] = @bg_color\n"
         "    bg[SELECTED] = @selected_bg_color\n"
         "    bg[INSENSITIVE] = @bg_color\n"
@@ -133,7 +162,7 @@ static void initEngine(FXApp* app) {
         "}\n"
         "class \"GtkSeparatorMenuItem\" style \"fox-menu-separator\"\n"
         "style \"fox-header-item\" {\n"
-        "    bg[SELECTED] = mix(0.333, shade(0.666, @hilite_sel_bg_color), @base_color)\n"
+        "    bg[SELECTED] = @prelight_color\n"
         "}\n"
         "widget_class \"*.<GtkTreeView>.<GtkButton>\" style \"fox-header-item\"\n"
         );
@@ -255,12 +284,14 @@ static FXImage* imgFromGdkPixmap(FXApp* app, GdkPixmap* pm, int width, int heigh
         pm = gdk_pixmap_new(window->window, pmw, pmh, -1); \
     } \
     widget->allocation = { 0, 0, c.width, c.height }; \
-    GdkColor backColor = { 0, \
-        static_cast<guint16>(FXREDVAL(c.backColor)*256), \
-        static_cast<guint16>(FXGREENVAL(c.backColor)*256), \
-        static_cast<guint16>(FXBLUEVAL(c.backColor)*256) \
-    }; /*widgets inherit colors from gtkrc by default*/ \
-    gtk_widget_modify_bg(widget, GTK_STATE_NORMAL, &backColor); \
+    GdkColor back_Color = makeGdkColor(c.backColor); \
+    GdkColor prelight_color = makePrelightColor(c.backColor); \
+    gtk_widget_modify_bg(widget, GTK_STATE_NORMAL, &back_Color); \
+    gtk_widget_modify_bg(widget, GTK_STATE_PRELIGHT, \
+        /* reset to rc color if the widget doesn't have a different bg */ \
+        c.backColor != c.dc.getApp()->getBaseColor() ? &prelight_color : NULL \
+    ); \
+    gtk_widget_ensure_style(widget); \
     GtkStyle* style = gtk_style_attach(widget->style, pm); \
     [[maybe_unused]] GtkStateType state = c.underCursor ? GTK_STATE_PRELIGHT : GTK_STATE_NORMAL; \
     if (!c.enabled) state = GTK_STATE_INSENSITIVE; \
@@ -660,9 +691,6 @@ void Gtk2Engine::paintTextField(CTF_s c)
     gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, entry, "entry",
     	0, 0, c.width, c.height);
 
-    if (c.focused)
-    	gtk_paint_focus(style, pm, state, NULL, entry, "entry", 0, 0, c.width, c.height);
-
     DRAW_PIXMAP
 
     drawTextRange(c, 0, c.contents.length());
@@ -745,6 +773,50 @@ void Gtk2Engine::paintRadioButton(CRB_s c)
         c.dc.setFont(c.font);
         c.dc.setForeground(c.enabled ? c.textColor : c.borderColor);
         drawLabel(c, tx, ty, c.font->getTextWidth(c.label), c.height);
+    }
+}
+
+void Gtk2Engine::paintOptionMenu(COM_s c)
+{
+    BOILERPLATE(button)
+
+    // widget
+    if ((c.underCursor && c.enabled) || !(c.options & BUTTON_TOOLBAR))
+        gtk_paint_box(style, pm, state, GTK_SHADOW_OUT, NULL, button, "button",
+                0, 0, c.width, c.height);
+    if (c.focused)
+        gtk_paint_focus(style, pm, state, NULL, button, "button", 0, 0, c.width, c.height);
+
+    DRAW_PIXMAP
+
+    // icon and text
+    FXint tw = 0, th = 0, iw = 0, ih = 0, tx, ty, ix, iy;
+    if (!c.label.empty())
+    {
+        tw = c.lw;
+        th = c.lh;
+    }
+    if (c.icon)
+    {
+        iw = c.icon->getWidth();
+        ih = c.icon->getHeight();
+    }
+
+    just_x(c, tx, ix, tw, iw);
+    just_y(c, ty, iy, th, ih);
+
+    if (c.icon)
+    {
+        if (c.enabled)
+            c.dc.drawIcon(c.icon, ix, iy);
+        else
+            c.dc.drawIconSunken(c.icon, ix, iy);
+    }
+    if (!c.label.empty())
+    {
+        c.dc.setFont(c.font);
+        c.dc.setForeground(c.textColor);
+        drawLabel(c, tx, ty, tw, th);
     }
 }
 
@@ -1310,7 +1382,7 @@ void Gtk2Engine::paintScrollBar(CSB_s c)
     FXbool horizontal = !!(c.options & SCROLLBAR_HORIZONTAL);
     GtkWidget* scrollbar = horizontal ? hscrollbar : vscrollbar;
     BOILERPLATE(scrollbar)
-    state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+    GtkStateType state2 = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
     GtkShadowType shadow1 = c.mode == MODE_DEC ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
     GtkShadowType shadow2 = c.mode == MODE_INC ? GTK_SHADOW_IN : GTK_SHADOW_OUT;
     gfloat ascale;
@@ -1318,7 +1390,7 @@ void Gtk2Engine::paintScrollBar(CSB_s c)
     gtk_widget_style_get(scrollbar, "arrow-scaling", &ascale, NULL);
     gtk_widget_style_get(scrollbar, "trough-border", &tb, NULL);
 
-    gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, scrollbar, "trough", 0, 0, c.width, c.height);
+    gtk_paint_box(style, pm, state2, GTK_SHADOW_IN, NULL, scrollbar, "trough", 0, 0, c.width, c.height);
     if (horizontal)
     {
         as = c.height * ascale;
@@ -1326,8 +1398,8 @@ void Gtk2Engine::paintScrollBar(CSB_s c)
         gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, scrollbar, "slider", c.thumbpos + tb + 1, tb, c.thumbsize - tb * 2 - 1, c.height - tb * 2, GTK_ORIENTATION_HORIZONTAL);
         gtk_paint_box(style, pm, state, shadow1, NULL, scrollbar, "hscrollbar", tb, tb, c.height + 1, c.height - tb * 2);
         gtk_paint_box(style, pm, state, shadow2, NULL, scrollbar, "hscrollbar", c.width - c.height - 1, tb, c.height - tb + 1, c.height - tb * 2);
-        gtk_paint_arrow(style, pm, state, shadow1, NULL, scrollbar, "hscrollbar", GTK_ARROW_LEFT, TRUE, ax, ax, as, as);
-        gtk_paint_arrow(style, pm, state, shadow2, NULL, scrollbar, "hscrollbar", GTK_ARROW_RIGHT, TRUE, c.width - as / 2 - c.height / 2, ax, as, as);
+        gtk_paint_arrow(style, pm, state2, shadow1, NULL, scrollbar, "hscrollbar", GTK_ARROW_LEFT, TRUE, ax, ax, as, as);
+        gtk_paint_arrow(style, pm, state2, shadow2, NULL, scrollbar, "hscrollbar", GTK_ARROW_RIGHT, TRUE, c.width - as / 2 - c.height / 2, ax, as, as);
     }
     else
     {
@@ -1336,8 +1408,8 @@ void Gtk2Engine::paintScrollBar(CSB_s c)
         gtk_paint_slider(style, pm, state, GTK_SHADOW_OUT, NULL, scrollbar, "slider", tb, c.thumbpos + tb + 1, c.width - tb * 2, c.thumbsize - tb * 2 - 1, GTK_ORIENTATION_VERTICAL);
         gtk_paint_box(style, pm, state, shadow1, NULL, scrollbar, "vscrollbar", tb, tb, c.width - tb * 2, c.width + 1);
         gtk_paint_box(style, pm, state, shadow2, NULL, scrollbar, "vscrollbar", tb, c.height - c.width - 1, c.width - tb * 2, c.width - tb + 1);
-        gtk_paint_arrow(style, pm, state, shadow1, NULL, scrollbar, "vscrollbar", GTK_ARROW_UP, TRUE, ax, ax, as, as);
-        gtk_paint_arrow(style, pm, state, shadow2, NULL, scrollbar, "vscrollbar", GTK_ARROW_DOWN, TRUE, ax, c.height - as / 2 - c.width / 2, as, as);
+        gtk_paint_arrow(style, pm, state2, shadow1, NULL, scrollbar, "vscrollbar", GTK_ARROW_UP, TRUE, ax, ax, as, as);
+        gtk_paint_arrow(style, pm, state2, shadow2, NULL, scrollbar, "vscrollbar", GTK_ARROW_DOWN, TRUE, ax, c.height - as / 2 - c.width / 2, as, as);
     }
 
     DRAW_PIXMAP
@@ -1460,12 +1532,33 @@ void Gtk2Engine::paintSlider(CSl_s c)
 
 void Gtk2Engine::paintProgressBar(CPB_s c)
 {
+    initEngine(c.dc.getApp());
+    if (c.width == 0 || c.height == 0 || !progressbar)
+        return;
+
     FXfloat fraction = (float) c.progress / c.total;
-    BOILERPLATE(progressbar)
+
+    if (pmw < c.width || pmh < c.height)
+    {
+        if (pm) g_object_unref(pm);
+        pmw = MAX(pmw, c.width); pmh = MAX(pmh, c.height);
+        pm = gdk_pixmap_new(window->window, pmw, pmh, -1);
+    }
+
+    progressbar->allocation = { 0, 0, c.width, c.height };
+    GdkColor back_Color = makeGdkColor(c.barBGColor);
+    GdkColor prelight_color = makeGdkColor(c.barColor);
+    gtk_widget_modify_bg(progressbar, GTK_STATE_NORMAL, &back_Color);
+    gtk_widget_modify_bg(progressbar, GTK_STATE_PRELIGHT, &prelight_color);
+    GtkStyle* style = gtk_style_attach(progressbar->style, pm);
+    GtkStateType state = c.enabled ? GTK_STATE_NORMAL : GTK_STATE_INSENSITIVE;
+    gtk_widget_ensure_style(progressbar);
+
+    gtk_paint_box(window->style, pm, GTK_STATE_NORMAL, GTK_SHADOW_NONE, NULL, window, "base", 0, 0, c.width, c.height);
 
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progressbar), fraction);
     gtk_paint_box(style, pm, state, GTK_SHADOW_IN, NULL, progressbar, "trough", 0, 0, c.width, c.height);
-    gtk_paint_box(style, pm, state, GTK_SHADOW_OUT, NULL, progressbar, "bar",
+    gtk_paint_box(style, pm, GTK_STATE_PRELIGHT, GTK_SHADOW_OUT, NULL, progressbar, "bar",
         style->xthickness, style->ythickness, (c.width - 2 * style->xthickness) * fraction, MAX(0, c.height - 2 * style->ythickness));
 
     DRAW_PIXMAP
@@ -1680,6 +1773,7 @@ void Gtk2Engine::paintHeaderItem(CHI_s c)
 
     // Draw text
     yy = ty + c.font->getFontAscent();
+    tx += c.font->getFontAscent() / 2;
     beg = 0;
     do
     {

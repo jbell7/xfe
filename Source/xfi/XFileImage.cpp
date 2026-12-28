@@ -848,25 +848,25 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "hidden_files", "Ctrl-F6");
     new FXToggleButton(statusbar, TAB + _("Show Hidden Files") + PARS(key), TAB + _("Hide Hidden Files") + PARS(key),
                        minishowhiddenicon, minihidehiddenicon, this->filelist,
-                       FileList::ID_TOGGLE_HIDDEN, BUTTON_TOOLBAR | LAYOUT_LEFT | ICON_BEFORE_TEXT);
+                       FileList::ID_TOGGLE_HIDDEN, (+BUTTON_TOOLBAR | LAYOUT_LEFT | ICON_BEFORE_TEXT));
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "thumbnails", "Ctrl-F7");
     new FXToggleButton(statusbar, TAB + _("Show Thumbnails") + PARS(key), TAB + _("Hide Thumbnails") + PARS(key),
                        minishowthumbicon, minihidethumbicon, this->filelist,
                        FileList::ID_TOGGLE_THUMBNAILS, BUTTON_TOOLBAR | LAYOUT_LEFT | ICON_BEFORE_TEXT);
 
-    new FXStatusBar(statusbar, LAYOUT_SIDE_BOTTOM | LAYOUT_FILL_X);
+    new FXStatusBar(statusbar, (+LAYOUT_SIDE_BOTTOM | LAYOUT_FILL_X));
     new FXDragCorner(statusbar);
 
     // Toolbar button: Open file
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "open", "Ctrl-O");
     new FXButton(toolbar, TAB + _("Open") + PARS(key) + TAB + _("Open image file.") + PARS(key), minifileopenicon, this,
-                 ID_OPEN, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                 ID_OPEN, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // Toolbar button: Print
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "print", "Ctrl-P");
     new FXButton(toolbar, TAB + _("Print") + PARS(key) + TAB + _("Print image file.") + PARS(key), miniprinticon, this,
-                 ID_PRINT, BUTTON_TOOLBAR | FRAME_GROOVE);
+                 ID_PRINT, (+BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // Separator
     toolbarSeparator(toolbar);
@@ -875,11 +875,11 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "view_prev", "Ctrl-J");
     new FXButton(toolbar, TAB + _("Previous") + PARS(key) + TAB + _("View previous image.") + PARS(key),
                  minidirbackicon,
-                 this, ID_VIEW_PREV, BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT | FRAME_GROOVE);
+                 this, ID_VIEW_PREV, (+BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT | FRAME_GROOVE));
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "view_next", "Ctrl-K");
     new FXButton(toolbar, TAB + _("Next") + PARS(key) + TAB + _("View next image.") + PARS(key), minidirforwardicon,
-                 this, ID_VIEW_NEXT, BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT | FRAME_GROOVE);
+                 this, ID_VIEW_NEXT, (+BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT | FRAME_GROOVE));
 
     // Separator
     toolbarSeparator(toolbar);
@@ -888,25 +888,25 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
 
     // Toolbar button: Zoom out
     btn = new FXButton(toolbar, TAB + _("Zoom out") + PARS("Ctrl-") + TAB + _("Zoom out image.") + PARS("Ctrl-"),
-                       minizoomouticon, this, ID_ZOOM_OUT, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                       minizoomouticon, this, ID_ZOOM_OUT, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
     hotkey = (CONTROLMASK << 16) | KEY_KP_Subtract;
     btn->addHotKey(hotkey);
 
     // Toolbar button: Zoom in
     btn = new FXButton(toolbar, TAB + _("Zoom in") + PARS("Ctrl+") + TAB + _("Zoom in image.") + PARS("Ctrl+"),
-                       minizoominicon, this, ID_ZOOM_IN, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                       minizoominicon, this, ID_ZOOM_IN, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
     hotkey = (CONTROLMASK << 16) | KEY_KP_Add;
     btn->addHotKey(hotkey);
 
     // Toolbar button: Zoom 100%
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-I");
     new FXButton(toolbar, TAB + _("Zoom 100%") + PARS(key) + TAB + _("Zoom image to 100%.") + PARS(key),
-                 minizoom100icon, this, ID_ZOOM_100, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                 minizoom100icon, this, ID_ZOOM_100, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // Toolbar button: Zoom to fit window
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_win", "Ctrl-F");
     new FXButton(toolbar, TAB + _("Zoom to Fit") + PARS(key) + TAB + _("Zoom to fit window.") + PARS(key),
-                 minizoomwinicon, this, ID_ZOOM_WIN, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                 minizoomwinicon, this, ID_ZOOM_WIN, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // Separator
     toolbarSeparator(toolbar);
@@ -914,23 +914,23 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
     // Toolbar button: Rotate left
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "rotate_left", "Ctrl-L");
     new FXButton(toolbar, TAB + _("Rotate Left") + PARS(key) + TAB + _("Rotate left image.") + PARS(key),
-                 minirotatelefticon, this, ID_ROTATE_90, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                 minirotatelefticon, this, ID_ROTATE_90, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // Toolbar button: Rotate right
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "rotate_right", "Ctrl-R");
     new FXButton(toolbar, TAB + _("Rotate Right") + PARS(key) + TAB + _("Rotate right image.") + PARS(key),
-                 minirotaterighticon, this, ID_ROTATE_270, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                 minirotaterighticon, this, ID_ROTATE_270, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // Toolbar button: mirror horizontally
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "mirror_horizontally", "Ctrl-Shift-H");
     new FXButton(toolbar,
                  TAB + _("Mirror Horizontally") + PARS(key) + TAB + _("Mirror image horizontally.") + PARS(key),
-                 minifliplricon, this, ID_MIRROR_HOR, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                 minifliplricon, this, ID_MIRROR_HOR, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // Toolbar button: mirror vertically
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "mirror_vertically", "Ctrl-Shift-V");
     new FXButton(toolbar, TAB + _("Mirror Vertically") + PARS(key) + TAB + _("Mirror image vertically.") + PARS(key),
-                 miniflipudicon, this, ID_MIRROR_VER, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
+                 miniflipudicon, this, ID_MIRROR_VER, (+ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE));
 
     // File Menu entries
     FXMenuCommand* mc = NULL;

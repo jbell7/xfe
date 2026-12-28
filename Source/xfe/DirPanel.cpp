@@ -458,6 +458,8 @@ FXDEFMAP(DirPanel) DirPanelMap[] =
     FXMAPFUNC(SEL_UPDATE, DirPanel::ID_DIR_DELETE, DirPanel::onUpdDirDelete),
     FXMAPFUNC(SEL_UPDATE, DirPanel::ID_NEW_DIR, DirPanel::onUpdMenu),
     FXMAPFUNC(SEL_UPDATE, DirPanel::ID_TITLE, DirPanel::onUpdTitle),
+    FXMAPFUNC(SEL_COMMAND, DirPanel::ID_PANELMODE_PLACES, DirPanel::onCmdPanelModePlaces),
+    FXMAPFUNC(SEL_COMMAND, DirPanel::ID_PANELMODE_TREE, DirPanel::onCmdPanelModeTree),
     FXMAPFUNC(SEL_UPDATE, 0, DirPanel::onUpdDirsizeRefresh),
 };
 
@@ -467,13 +469,13 @@ FXIMPLEMENT(DirPanel, FXVerticalFrame, DirPanelMap, ARRAYNUMBER(DirPanelMap))
 // Construct Directory Panel
 DirPanel::DirPanel(FXWindow* owner, FXComposite* p, FXColor listbackcolor, FXColor listforecolor, FXbool smoothscroll,
                    FXuint opts, int x, int y, int w, int h) :
-    FXVerticalFrame(p, opts, x, y, w, h, 0, 0, 0, 0)
+    FXVerticalFrame(p, opts, x, y, w, h, 2, 2, 2, 2)
 {
     // Construct directory panel
     FXVerticalFrame* cont = new FXVerticalFrame(this, LAYOUT_FILL_Y | LAYOUT_FILL_X | FRAME_NONE, 0, 0, 0, 0, 0, 0, 0,
                                                 -1);
     FXPacker* packer = new FXHorizontalFrame(cont, LAYOUT_LEFT | JUSTIFY_LEFT | LAYOUT_FILL_X | FRAME_NONE, 0, 0, 0, 0,
-                                             0, 0, 1, 0);
+                                             2, 0, 2, 0);
 
     // Visually indicate if the panel is active
     activeicon = new FXButton(packer, "", minigreenbuttonicon, this, DirPanel::ID_FILELIST,
@@ -483,6 +485,14 @@ DirPanel::DirPanel(FXWindow* owner, FXComposite* p, FXColor listbackcolor, FXCol
     paneltitle = new TextLabel(packer, 0, this, ID_FILELIST, LAYOUT_FILL_X | LAYOUT_FILL_Y);
     paneltitle->setText(_("Folders"));
     paneltitle->setBackColor(getApp()->getBaseColor());
+    paneltitle->hide();
+
+    // Panel title
+    FXPopup* pup = new FXPopup(this);
+    new FXOption(pup, "Places", miniplacesicon, this, ID_PANELMODE_PLACES, JUSTIFY_LEFT | ICON_BEFORE_TEXT | LAYOUT_LEFT);
+    new FXOption(pup, "Tree", minitreeicon, this, ID_PANELMODE_TREE, JUSTIFY_LEFT | ICON_BEFORE_TEXT | LAYOUT_LEFT);
+    FXOptionMenu* switcher = new FXOptionMenu(packer, pup, JUSTIFY_LEFT | ICON_BEFORE_TEXT | LAYOUT_LEFT | LAYOUT_FILL_X | LAYOUT_FILL_Y | BUTTON_TOOLBAR, 0, 0, 0, 0, 5, 5, 0, 0);
+    switcher->hide();
 
     // Options
     FXuint treeoptions = 0, placesoptions = 0;
@@ -500,11 +510,13 @@ DirPanel::DirPanel(FXWindow* owner, FXComposite* p, FXColor listbackcolor, FXCol
     }
 
     // Get panel view mode
-    dirpanel_mode = getApp()->reg().readUnsignedEntry("OPTIONS", "dirpanel_mode", 0);
+    dirpanel_mode = getApp()->reg().readUnsignedEntry("OPTIONS", "dirpanel_mode", 1);
 
     // Places and tree mode
     if (dirpanel_mode == 0)
     {
+        paneltitle->show();
+
         // Switcher
         tabbook = new FXTabBook(cont, this, ID_FILELIST, LAYOUT_FILL_X | LAYOUT_FILL_Y | LAYOUT_RIGHT | FRAME_NONE, 0,
                                 0, 0, 0, 0, 0, 0, 0);
@@ -566,8 +578,10 @@ DirPanel::DirPanel(FXWindow* owner, FXComposite* p, FXColor listbackcolor, FXCol
     // Places or tree mode
     else
     {
+        switcher->show();
+
         // Places list (fixed size)
-        FXVerticalFrame* placesframe = new FXVerticalFrame(cont, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE, 0, 0, 0, 0,
+        placesframe = new FXVerticalFrame(cont, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE, 0, 0, 0, 0,
                                                            0, 0, 0, 0);
         placesframe->setBackColor(getApp()->getBackColor());
         FXVerticalFrame* plframe = new FXVerticalFrame(placesframe, LAYOUT_FILL_X | FRAME_NONE, 0, 0, 0, 0, 0, 0, 2, 0);
@@ -587,7 +601,7 @@ DirPanel::DirPanel(FXWindow* owner, FXComposite* p, FXColor listbackcolor, FXCol
         bookmarkslist = new BookmarksList(owner, bkframe, this, ID_BOOKMARKS, listbackcolor, listforecolor,
                                           placesoptions);
 
-        FXVerticalFrame* treeframe = new FXVerticalFrame(cont, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE, 0, 0, 0, 0,
+        treeframe = new FXVerticalFrame(cont, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE, 0, 0, 0, 0,
                                                          0, 0, 2, 0);
         dirlist = new DirList(owner, treeframe, this, ID_FILELIST, treeoptions);
         dirlist->setTextColor(listforecolor);
@@ -662,6 +676,10 @@ DirPanel::~DirPanel()
     delete bookmarkslist;
     delete splitter;
     delete tabbook;
+    delete switcher;
+    delete switcher_pup;
+    delete placesframe;
+    delete treeframe;
 }
 
 
@@ -4636,7 +4654,6 @@ long DirPanel::onUpdTitle(FXObject* sender, FXSelector, void*)
     return 1;
 }
 
-
 // Update dirsize refresh timer if the window gains focus
 long DirPanel::onUpdDirsizeRefresh(FXObject*, FXSelector, void*)
 {
@@ -4659,5 +4676,21 @@ long DirPanel::onUpdDirsizeRefresh(FXObject*, FXSelector, void*)
         onCmdDirsizeRefresh(0, 0, 0);
     }
 
+    return 1;
+}
+
+// Change panel mode
+long DirPanel::onCmdPanelModePlaces(FXObject* sender, FXSelector, void*)
+{
+    treeframe->hide();
+    placesframe->show();
+    return 1;
+}
+
+// Change panel mode
+long DirPanel::onCmdPanelModeTree(FXObject* sender, FXSelector, void*)
+{
+    placesframe->hide();
+    treeframe->show();
     return 1;
 }
